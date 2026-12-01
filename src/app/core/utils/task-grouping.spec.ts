@@ -16,7 +16,7 @@ const task = (id: number, title: string, dueDate: Date | null, extra: Partial<Pl
 describe('task-grouping', () => {
   // Wed Dec 2 2026, 10:00 local time.
   const now = new Date(2026, 11, 2, 10, 0, 0, 0);
-  const at = (dayOffset: number, hours = 12, minutes = 0) =>
+  const at = (dayOffset: number, hours = 12, minutes = 0): Date =>
     new Date(2026, 11, 2 + dayOffset, hours, minutes, 0, 0);
 
   describe('taskGroupKey', () => {

@@ -165,8 +165,8 @@
                         class="rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-white truncate"
                         role="button"
                         tabindex="0"
-                        [style.background-color]="calendarColor(item)"
                         [class.calendar-item--completed]="item.completed"
+                        [style.background-color]="calendarColor(item)"
                         (click)="openItem($event, item)"
                         (keydown.enter)="openItem($event, item)"
                       >
@@ -188,9 +188,9 @@
                         class="rounded-(--cxs-radius-md) border bg-(--cxs-color-surface) p-3 transition hover:brightness-95"
                         role="button"
                         tabindex="0"
+                        [class.calendar-item--completed]="item.completed"
                         [style.border-color]="calendarColor(item)"
                         [style.border-left-width]="'3px'"
-                        [class.calendar-item--completed]="item.completed"
                         (click)="openItem($event, item)"
                         (keydown.enter)="openItem($event, item)"
                       >
@@ -234,8 +234,8 @@
                   class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.8rem] font-medium text-white"
                   role="button"
                   tabindex="0"
-                  [style.background-color]="calendarColor(item)"
                   [class.calendar-item--completed]="item.completed"
+                  [style.background-color]="calendarColor(item)"
                   (click)="openItem($event, item)"
                   (keydown.enter)="openItem($event, item)"
                 >
@@ -261,9 +261,9 @@
                       class="rounded-(--cxs-radius-md) border bg-(--cxs-color-surface) p-3 transition hover:brightness-95"
                       role="button"
                       tabindex="0"
+                      [class.calendar-item--completed]="item.completed"
                       [style.border-color]="calendarColor(item)"
                       [style.border-left-width]="'3px'"
-                      [class.calendar-item--completed]="item.completed"
                       (click)="openItem($event, item)"
                       (keydown.enter)="openItem($event, item)"
                     >

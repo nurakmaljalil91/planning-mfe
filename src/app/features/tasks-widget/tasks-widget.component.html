@@ -4,8 +4,8 @@
     <cxs-button
       size="sm"
       variant="ghost"
-      [disabled]="isLoading() || !canAdd()"
       [ariaLabel]="canAdd() ? 'Add task' : 'Add task (create a calendar first)'"
+      [disabled]="isLoading() || !canAdd()"
       (click)="openAdd()"
     >
       + Add
@@ -21,7 +21,7 @@
   }
 
   @if (isLoading()) {
-    <div class="space-y-3" aria-busy="true">
+    <div aria-busy="true" class="space-y-3">
       @for (_ of [1, 2, 3]; track $index) {
         <div class="animate-pulse flex gap-3 items-center">
           <div class="h-4 w-4 rounded bg-[var(--cxs-color-surface-hover)] shrink-0"></div>
@@ -46,17 +46,17 @@
               @let state = completionState(task);
               <li
                 class="task-row"
+                [attr.data-task-id]="task.id"
                 [class.task-row--completed]="!!state"
                 [class.task-row--overdue]="group.key === 'overdue'"
-                [attr.data-task-id]="task.id"
               >
                 <div class="task-check">
                   @if (canComplete(task)) {
                     <cxs-checkbox
                       size="sm"
+                      [ariaLabel]="task.title"
                       [checked]="!!state"
                       [disabled]="state === 'saving' || state === 'undoing'"
-                      [ariaLabel]="task.title"
                       (valueChange)="onCheckedChange(task, $event)"
                     />
                   }
@@ -79,8 +79,8 @@
                   <cxs-button
                     size="sm"
                     variant="ghost"
-                    [disabled]="state === 'undoing'"
                     [ariaLabel]="'Undo completing ' + task.title"
+                    [disabled]="state === 'undoing'"
                     (click)="undo(task)"
                   >
                     Undo
