@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { CxsCardComponent } from 'cerxos-ui';
 
 import { EventService } from '../../core/services/event.service';
-import { PlannerTaskService } from '../../core/services/planner-task.service';
-import { EventDto, PlannerTaskDto } from '../../core/models/planner.models';
+import { EventDto } from '../../core/models/planner.models';
 import { expandWeeklyOccurrences } from '../../core/utils/recurrence';
+import { localDaysBetween } from '../../core/utils/local-date';
 
 export const UPCOMING_WINDOW_DAYS = 30;
 const MAX_ITEMS = 5;
@@ -15,7 +14,6 @@ const PAGE_SIZE = 100;
 
 type UpcomingItem = {
   key: string;
-  type: 'event' | 'task';
   id: number;
   title: string;
   date: Date;
@@ -40,7 +38,6 @@ type UpcomingItemCandidate = Omit<UpcomingItem, 'relativeLabel'>;
 })
 export class UpcomingEventsWidgetComponent implements OnInit {
   private readonly eventService = inject(EventService);
-  private readonly taskService = inject(PlannerTaskService);
 
   readonly isLoading = signal(true);
   readonly error = signal<string | null>(null);
@@ -58,30 +55,19 @@ export class UpcomingEventsWidgetComponent implements OnInit {
       rangeEnd: windowEnd.toISOString(),
     };
 
-    forkJoin({
-      events: this.eventService.getEvents(undefined, rangeParams),
-      tasks: this.taskService.getTasks(undefined, rangeParams),
-    }).subscribe({
-      next: ({ events, tasks }) => {
-        const eventItems = (events.items ?? []).flatMap((e) => this.toEventItems(e, now, windowEnd));
-
-        const taskItems: UpcomingItemCandidate[] = (tasks.items ?? [])
-          .filter((t: PlannerTaskDto) => !t.isCompleted && this.isDueInWindow(t.dueDate, now, windowEnd))
-          .map((t: PlannerTaskDto) => {
-            const date = new Date(t.dueDate!);
-            return { key: `task-${t.id}`, type: 'task' as const, id: t.id, title: t.title, date };
-          });
-
-        const combined = [...eventItems, ...taskItems]
+    this.eventService.getEvents(undefined, rangeParams).subscribe({
+      next: (events) => {
+        const items = (events.items ?? [])
+          .flatMap((e) => this.toEventItems(e, now, windowEnd))
           .sort((a, b) => a.date.getTime() - b.date.getTime())
           .slice(0, MAX_ITEMS)
           .map((item) => ({ ...item, relativeLabel: this.relativeLabel(item, now) }));
 
-        this.upcomingItems.set(combined);
+        this.upcomingItems.set(items);
         this.isLoading.set(false);
       },
       error: () => {
-        this.error.set('Failed to load upcoming items.');
+        this.error.set('Failed to load upcoming events.');
         this.isLoading.set(false);
       },
     });
@@ -103,7 +89,6 @@ export class UpcomingEventsWidgetComponent implements OnInit {
       .filter(({ start, end }) => end >= now && start < windowEnd)
       .map(({ start, end }) => ({
         key: `event-${event.id}-${start.toISOString()}`,
-        type: 'event' as const,
         id: event.id,
         title: event.title,
         date: start,
@@ -112,13 +97,11 @@ export class UpcomingEventsWidgetComponent implements OnInit {
   }
 
   private relativeLabel(item: UpcomingItemCandidate, now: Date): string {
-    if (item.type === 'event' && item.end && item.date <= now && item.end >= now) {
+    if (item.end && item.date <= now && item.end >= now) {
       return 'Ongoing';
     }
 
-    const localDay = (date: Date): number =>
-      Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-    const daysAway = localDay(item.date) - localDay(now);
+    const daysAway = localDaysBetween(now, item.date);
 
     if (daysAway <= 0) {
       return 'Today';
@@ -127,13 +110,5 @@ export class UpcomingEventsWidgetComponent implements OnInit {
       return 'Tomorrow';
     }
     return `In ${daysAway} days`;
-  }
-
-  private isDueInWindow(dueDate: string | null, now: Date, windowEnd: Date): boolean {
-    if (!dueDate) {
-      return false;
-    }
-    const due = new Date(dueDate);
-    return due >= now && due < windowEnd;
   }
 }

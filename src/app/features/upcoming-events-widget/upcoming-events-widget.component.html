@@ -1,4 +1,4 @@
-<cxs-card ariaLabel="Upcoming events and tasks">
+<cxs-card ariaLabel="Upcoming events">
   <div class="flex items-center justify-between mb-4">
     <h2 class="widget-title">Upcoming</h2>
     <a class="widget-link" routerLink="/planning">View all</a>
@@ -30,17 +30,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <p class="item-title">{{ item.title }}</p>
-            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-              <span
-                class="inline-block text-xs px-1.5 py-0.5 rounded-full"
-                [class]="item.type === 'event'
-                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
-                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'"
-              >
-                {{ item.type === 'event' ? 'Event' : 'Task' }}
-              </span>
-              <span class="item-relative-label">{{ item.relativeLabel }}</span>
-            </div>
+            <span class="item-relative-label block mt-0.5">{{ item.relativeLabel }}</span>
           </div>
         </li>
       }

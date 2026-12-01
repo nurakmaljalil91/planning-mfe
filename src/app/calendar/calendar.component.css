@@ -1,1 +1,11 @@
 /* Tailwind utilities are applied inline in the template. */
+
+/* Completed planner tasks stay on the calendar, struck through and muted. */
+.calendar-item--completed,
+.calendar-item--completed * {
+  text-decoration: line-through;
+}
+
+.calendar-item--completed {
+  opacity: 0.6;
+}

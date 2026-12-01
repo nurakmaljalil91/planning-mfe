@@ -1,0 +1,104 @@
+<cxs-card ariaLabel="Open tasks">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="widget-title">Tasks</h2>
+    <cxs-button
+      size="sm"
+      variant="ghost"
+      [disabled]="isLoading() || !canAdd()"
+      [ariaLabel]="canAdd() ? 'Add task' : 'Add task (create a calendar first)'"
+      (click)="openAdd()"
+    >
+      + Add
+    </cxs-button>
+  </div>
+
+  @if (!isLoading() && !loadError() && !canAdd()) {
+    <p class="hint-text mb-3">Create a calendar in Planning to add tasks.</p>
+  }
+
+  @if (actionError()) {
+    <p class="error-text mb-3" role="alert">{{ actionError() }}</p>
+  }
+
+  @if (isLoading()) {
+    <div class="space-y-3" aria-busy="true">
+      @for (_ of [1, 2, 3]; track $index) {
+        <div class="animate-pulse flex gap-3 items-center">
+          <div class="h-4 w-4 rounded bg-[var(--cxs-color-surface-hover)] shrink-0"></div>
+          <div class="flex-1 space-y-1.5">
+            <div class="h-3.5 w-3/4 rounded bg-[var(--cxs-color-surface-hover)]"></div>
+            <div class="h-3 w-1/3 rounded bg-[var(--cxs-color-surface-hover)]"></div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (loadError()) {
+    <p class="error-text" role="alert">{{ loadError() }}</p>
+  } @else if (groups().length === 0) {
+    <p class="empty-text">No open tasks.</p>
+  } @else {
+    <div class="task-list" data-testid="task-list">
+      @for (group of groups(); track group.key) {
+        <section class="task-group" [attr.data-group]="group.key">
+          <h3 class="group-heading" [class.group-heading--overdue]="group.key === 'overdue'">{{ group.label }}</h3>
+          <ul class="space-y-2">
+            @for (task of group.tasks; track task.id) {
+              @let state = completionState(task);
+              <li
+                class="task-row"
+                [class.task-row--completed]="!!state"
+                [class.task-row--overdue]="group.key === 'overdue'"
+                [attr.data-task-id]="task.id"
+              >
+                <div class="task-check">
+                  @if (canComplete(task)) {
+                    <cxs-checkbox
+                      size="sm"
+                      [checked]="!!state"
+                      [disabled]="state === 'saving' || state === 'undoing'"
+                      [ariaLabel]="task.title"
+                      (valueChange)="onCheckedChange(task, $event)"
+                    />
+                  }
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="task-title">{{ task.title }}</p>
+                  @if (task.dueDate) {
+                    <p class="task-due">
+                      <span class="task-due-date">{{ formatDate(task.dueDate) }}</span>
+                      @if (formatTime(task.dueDate); as time) {
+                        <span class="task-due-time">{{ time }}</span>
+                      }
+                      @if (group.key === 'overdue') {
+                        <span class="task-overdue">{{ overdueLabel(task.dueDate) }}</span>
+                      }
+                    </p>
+                  }
+                </div>
+                @if (state === 'done' || state === 'undoing') {
+                  <cxs-button
+                    size="sm"
+                    variant="ghost"
+                    [disabled]="state === 'undoing'"
+                    [ariaLabel]="'Undo completing ' + task.title"
+                    (click)="undo(task)"
+                  >
+                    Undo
+                  </cxs-button>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</cxs-card>
+
+@if (isAddOpen()) {
+  <app-add-task-dialog
+    [calendars]="ownedCalendars()"
+    (created)="onTaskCreated($event)"
+    (dismissed)="isAddOpen.set(false)"
+  />
+}

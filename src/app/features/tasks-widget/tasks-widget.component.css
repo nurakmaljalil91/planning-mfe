@@ -1,0 +1,80 @@
+.widget-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--cxs-color-on-surface);
+}
+
+.task-list {
+  max-height: 22rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.25rem;
+}
+
+.task-group + .task-group {
+  margin-top: 1rem;
+}
+
+.group-heading {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cxs-color-on-surface-muted);
+  margin-bottom: 0.5rem;
+}
+
+.group-heading--overdue,
+.task-overdue {
+  color: var(--cxs-color-danger, #ef4444);
+}
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.task-check {
+  width: 1.25rem;
+  flex-shrink: 0;
+  padding-top: 0.125rem;
+}
+
+.task-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--cxs-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-row--completed .task-title {
+  text-decoration: line-through;
+  color: var(--cxs-color-on-surface-muted);
+}
+
+.task-due {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--cxs-color-on-surface-muted);
+}
+
+.task-overdue {
+  font-weight: 500;
+}
+
+.empty-text,
+.hint-text,
+.error-text {
+  font-size: 0.875rem;
+  color: var(--cxs-color-on-surface-muted);
+}
+
+.error-text {
+  color: var(--cxs-color-danger, #ef4444);
+}

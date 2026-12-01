@@ -269,7 +269,8 @@ export class EventComposerComponent implements OnChanges {
       type: 'task',
       start,
       notes: task.note ?? undefined,
-      calendarId: task.calendarId
+      calendarId: task.calendarId,
+      completed: task.isCompleted
     };
   }
 

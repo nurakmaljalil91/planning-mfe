@@ -10,6 +10,8 @@ export type CalendarItem = {
   location?: string;
   notes?: string;
   calendarId?: number;
+  /** Tasks only: whether the task is completed. */
+  completed?: boolean;
 }
 
 const atTime = (base: Date, hour: number, minute = 0): Date =>

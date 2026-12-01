@@ -3,6 +3,7 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   inject,
@@ -10,7 +11,7 @@ import {
   signal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CxsButtonComponent, CxsDialogComponent } from 'cerxos-ui';
+import { CxsButtonComponent, CxsCheckboxComponent, CxsDialogComponent } from 'cerxos-ui';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 
 import { CalendarService } from '../core/services/calendar.service';
@@ -52,6 +53,8 @@ type EditDraft = {
   endDate: string;
   startTime: string;
   endTime: string;
+  /** Tasks only: the task's current completion state. */
+  isCompleted: boolean;
 }
 
 type VisibleRange = {
@@ -61,7 +64,7 @@ type VisibleRange = {
 
 @Component({
   selector: 'app-calendar',
-  imports: [CommonModule, FormsModule, CxsButtonComponent, CxsDialogComponent, CalendarSidebarComponent, EventComposerComponent],
+  imports: [CommonModule, FormsModule, CxsButtonComponent, CxsCheckboxComponent, CxsDialogComponent, CalendarSidebarComponent, EventComposerComponent],
   templateUrl: './calendar.component.html',
   styleUrl: './calendar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -71,9 +74,11 @@ export class CalendarComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly taskService = inject(PlannerTaskService);
   private readonly reminderService = inject(ReminderService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly isCompletionSaving = signal(false);
   readonly primaryCalendarId = signal<number | null>(null);
 
   readonly ownCalendars = signal<CalendarDto[]>([]);
@@ -225,7 +230,8 @@ export class CalendarComponent implements OnInit {
       startDate,
       endDate,
       startTime: this.formatTimeHHMM(item.start),
-      endTime: this.formatTimeHHMM(item.end ?? item.start)
+      endTime: this.formatTimeHHMM(item.end ?? item.start),
+      isCompleted: item.completed ?? false
     };
     this.isItemDetailOpen = true;
   }
@@ -252,6 +258,37 @@ export class CalendarComponent implements OnInit {
       default:
         this.error.set('This item cannot be edited from the calendar');
     }
+  }
+
+  /**
+   * Persists a task's completion state immediately, independent of Save. On failure the checkbox
+   * reverts, the dialog stays open and the error is shown.
+   */
+  toggleTaskCompleted(isCompleted: boolean): void {
+    const draft = this.editDraft;
+    if (!draft || draft.kind !== 'task' || draft.recordId === null) {
+      return;
+    }
+
+    const previous = draft.isCompleted;
+    draft.isCompleted = isCompleted;
+    this.error.set(null);
+    this.isCompletionSaving.set(true);
+    // Render the new state first so a revert is always a real change for the checkbox binding.
+    this.changeDetector.detectChanges();
+
+    this.taskService.completeTask(draft.recordId, isCompleted).subscribe({
+      next: (updated) => {
+        draft.isCompleted = updated.isCompleted;
+        this.replaceItem(draft.itemId, this.mapTaskToCalendarItem(updated));
+        this.isCompletionSaving.set(false);
+      },
+      error: (err: unknown) => {
+        draft.isCompleted = previous;
+        this.isCompletionSaving.set(false);
+        this.error.set(err instanceof Error ? err.message : 'Failed to update task completion');
+      }
+    });
   }
 
   deleteItem(): void {
@@ -684,7 +721,8 @@ export class CalendarComponent implements OnInit {
       type: 'task',
       start,
       notes: task.note ?? undefined,
-      calendarId: task.calendarId
+      calendarId: task.calendarId,
+      completed: task.isCompleted
     };
   }
 

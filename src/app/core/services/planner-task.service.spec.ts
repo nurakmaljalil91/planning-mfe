@@ -107,6 +107,18 @@ describe('PlannerTaskService', () => {
       req.flush(makePaginatedResponse([]));
     });
 
+    it('should include isCompleted=false when filtering open tasks', () => {
+      service.getTasks(undefined, { isCompleted: false, sortBy: 'DueDate' }).subscribe();
+
+      const req = httpController.expectOne(
+        (r) =>
+          r.url === BASE_URL &&
+          r.params.get('isCompleted') === 'false' &&
+          r.params.get('sortBy') === 'DueDate'
+      );
+      req.flush(makePaginatedResponse([]));
+    });
+
     it('should return empty items when no tasks exist', () => {
       let result: PaginatedResult<PlannerTaskDto> | undefined;
 
@@ -166,17 +178,25 @@ describe('PlannerTaskService', () => {
   });
 
   describe('completeTask', () => {
-    it('should PATCH /api/plannertasks/{id}/complete and return updated task', () => {
+    it('should PATCH /api/plannertasks/{id}/complete with isCompleted true', () => {
       let result: PlannerTaskDto | undefined;
 
-      service.completeTask(1).subscribe((r) => (result = r));
+      service.completeTask(1, true).subscribe((r) => (result = r));
 
       const req = httpController.expectOne(`${BASE_URL}/1/complete`);
       expect(req.request.method).toBe('PATCH');
-      expect(req.request.body).toEqual({});
+      expect(req.request.body).toEqual({ isCompleted: true });
       req.flush(makeSingleResponse({ ...mockTask, isCompleted: true }));
 
       expect(result?.isCompleted).toBe(true);
+    });
+
+    it('should PATCH /api/plannertasks/{id}/complete with isCompleted false', () => {
+      service.completeTask(1, false).subscribe();
+
+      const req = httpController.expectOne(`${BASE_URL}/1/complete`);
+      expect(req.request.body).toEqual({ isCompleted: false });
+      req.flush(makeSingleResponse(mockTask));
     });
   });
 });

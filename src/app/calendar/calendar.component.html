@@ -107,6 +107,7 @@
                       class="inline-flex items-center gap-1.5 rounded-full bg-(--cxs-color-surface-hover) px-2.5 py-1 text-[0.75rem] text-(--cxs-color-on-surface)"
                       role="button"
                       tabindex="0"
+                      [class.calendar-item--completed]="item.completed"
                       (click)="openItem($event, item)"
                       (keydown.enter)="openItem($event, item)"
                     >
@@ -165,6 +166,7 @@
                         role="button"
                         tabindex="0"
                         [style.background-color]="calendarColor(item)"
+                        [class.calendar-item--completed]="item.completed"
                         (click)="openItem($event, item)"
                         (keydown.enter)="openItem($event, item)"
                       >
@@ -188,6 +190,7 @@
                         tabindex="0"
                         [style.border-color]="calendarColor(item)"
                         [style.border-left-width]="'3px'"
+                        [class.calendar-item--completed]="item.completed"
                         (click)="openItem($event, item)"
                         (keydown.enter)="openItem($event, item)"
                       >
@@ -232,6 +235,7 @@
                   role="button"
                   tabindex="0"
                   [style.background-color]="calendarColor(item)"
+                  [class.calendar-item--completed]="item.completed"
                   (click)="openItem($event, item)"
                   (keydown.enter)="openItem($event, item)"
                 >
@@ -259,6 +263,7 @@
                       tabindex="0"
                       [style.border-color]="calendarColor(item)"
                       [style.border-left-width]="'3px'"
+                      [class.calendar-item--completed]="item.completed"
                       (click)="openItem($event, item)"
                       (keydown.enter)="openItem($event, item)"
                     >
@@ -365,6 +370,16 @@
               />
             </div>
           </div>
+        }
+
+        <!-- Completion (tasks): persists immediately, independent of Save -->
+        @if (editDraft.kind === 'task') {
+          <cxs-checkbox
+            label="Completed"
+            [checked]="editDraft.isCompleted"
+            [disabled]="isCompletionSaving()"
+            (valueChange)="toggleTaskCompleted($event)"
+          />
         }
 
         <!-- Error -->

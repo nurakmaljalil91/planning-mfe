@@ -89,7 +89,7 @@ describe('UpcomingEventsWidgetComponent', () => {
   const titles = (fixture: ComponentFixture<UpcomingEventsWidgetComponent>): string[] =>
     fixture.componentInstance.upcomingItems().map((item) => item.title);
 
-  it('requests events and tasks for the next 30 days', () => {
+  it('requests only events for the next 30 days', () => {
     render();
 
     const expected = {
@@ -99,7 +99,7 @@ describe('UpcomingEventsWidgetComponent', () => {
       rangeEnd: new Date(2026, 10, 20, 12, 0).toISOString()
     };
     expect(eventService.getEvents).toHaveBeenCalledOnceWith(undefined, expected);
-    expect(taskService.getTasks).toHaveBeenCalledOnceWith(undefined, expected);
+    expect(taskService.getTasks).not.toHaveBeenCalled();
   });
 
   it('shows an event in progress and hides one that has ended', () => {
@@ -112,14 +112,12 @@ describe('UpcomingEventsWidgetComponent', () => {
     expect(fixture.componentInstance.upcomingItems()[0].relativeLabel).toBe('Ongoing');
   });
 
-  it('labels events and tasks by local calendar day', () => {
-    const fixture = render(
-      [
-        makeEvent(1, { startTime: at(21, 16), endTime: at(21, 17) }),
-        makeEvent(2, { startTime: at(22, 9), endTime: at(22, 10) })
-      ],
-      [makeTask(3, { dueDate: at(23, 9) })]
-    );
+  it('labels events by local calendar day', () => {
+    const fixture = render([
+      makeEvent(1, { startTime: at(21, 16), endTime: at(21, 17) }),
+      makeEvent(2, { startTime: at(22, 9), endTime: at(22, 10) }),
+      makeEvent(3, { startTime: at(23, 9), endTime: at(23, 10) })
+    ]);
 
     expect(fixture.componentInstance.upcomingItems().map((item) => item.relativeLabel)).toEqual([
       'Today', 'Tomorrow', 'In 2 days'
@@ -128,15 +126,15 @@ describe('UpcomingEventsWidgetComponent', () => {
     expect(Array.from(rows ?? []).map((row) => row.querySelector('.item-relative-label')?.textContent?.trim()))
       .toEqual(['Today', 'Tomorrow', 'In 2 days']);
     expect(Array.from(rows ?? []).map((row) => row.textContent)).toEqual([
-      jasmine.stringMatching(/Event 1.*Event.*Today/s),
-      jasmine.stringMatching(/Event 2.*Event.*Tomorrow/s),
-      jasmine.stringMatching(/Task 3.*Task.*In 2 days/s)
+      jasmine.stringMatching(/Event 1.*Today/s),
+      jasmine.stringMatching(/Event 2.*Tomorrow/s),
+      jasmine.stringMatching(/Event 3.*In 2 days/s)
     ]);
   });
 
   it('uses the next local date for tomorrow even when it is less than 24 hours away', () => {
     jasmine.clock().mockDate(new Date(2026, 9, 21, 23, 45));
-    const fixture = render([], [makeTask(1, { dueDate: at(22, 0, 15) })]);
+    const fixture = render([makeEvent(1, { startTime: at(22, 0, 15), endTime: at(22, 1, 0) })]);
 
     expect(fixture.componentInstance.upcomingItems()[0].relativeLabel).toBe('Tomorrow');
   });
@@ -183,35 +181,26 @@ describe('UpcomingEventsWidgetComponent', () => {
     expect(titles(fixture)).toEqual([]);
   });
 
-  it('shows incomplete tasks due in the window and hides completed or reminder-only tasks', () => {
-    const fixture = render([], [
-      makeTask(1, { title: 'Due soon' }),
-      makeTask(2, { title: 'Done', isCompleted: true }),
-      makeTask(3, { title: 'Reminder only', dueDate: null, reminder: at(22, 9) }),
-      makeTask(4, { title: 'Due later', dueDate: new Date(2026, 11, 25).toISOString(), reminder: at(22, 9) }),
-      makeTask(5, { title: 'Overdue', dueDate: at(20, 9) })
-    ]);
+  it('does not show an open task due soon', () => {
+    const fixture = render([], [makeTask(1, { title: 'Due soon', dueDate: at(22, 9) })]);
 
-    expect(titles(fixture)).toEqual(['Due soon']);
-    expect(fixture.componentInstance.upcomingItems()[0].date).toEqual(new Date(2026, 9, 23, 9, 0));
-    expect(shadowText(fixture)).toContain('In 2 days');
-    expect(shadowText(fixture)).not.toContain('Reminder only');
+    expect(titles(fixture)).toEqual([]);
+    expect(shadowText(fixture)).not.toContain('Due soon');
+    expect(shadowText(fixture)).toContain('Nothing in the next 30 days.');
   });
 
-  it('merges, orders ascending, and shows at most 5 items with distinct rows per occurrence', () => {
-    const fixture = render(
-      [
-        makeEvent(1, {
-          title: 'Standup',
-          startTime: new Date(2026, 6, 6, 9, 0).toISOString(),
-          endTime: new Date(2026, 6, 6, 9, 30).toISOString(),
-          isRecurring: true,
-          recurrenceRule: 'FREQ=WEEKLY;BYDAY=MO,TH'
-        }),
-        makeEvent(2, { title: 'Review', startTime: at(22, 14), endTime: at(22, 15) })
-      ],
-      [makeTask(3, { title: 'Report', dueDate: at(27, 17) })]
-    );
+  it('orders ascending and shows at most 5 items with distinct rows per occurrence', () => {
+    const fixture = render([
+      makeEvent(1, {
+        title: 'Standup',
+        startTime: new Date(2026, 6, 6, 9, 0).toISOString(),
+        endTime: new Date(2026, 6, 6, 9, 30).toISOString(),
+        isRecurring: true,
+        recurrenceRule: 'FREQ=WEEKLY;BYDAY=MO,TH'
+      }),
+      makeEvent(2, { title: 'Review', startTime: at(22, 14), endTime: at(22, 15) }),
+      makeEvent(3, { title: 'Report', startTime: at(27, 17), endTime: at(27, 18) })
+    ]);
 
     const items = fixture.componentInstance.upcomingItems();
     expect(items.map((item) => item.date)).toEqual([
@@ -236,7 +225,7 @@ describe('UpcomingEventsWidgetComponent', () => {
     const fixture = TestBed.createComponent(UpcomingEventsWidgetComponent);
     fixture.detectChanges();
 
-    expect(shadowText(fixture)).toContain('Failed to load upcoming items.');
+    expect(shadowText(fixture)).toContain('Failed to load upcoming events.');
     expect(shadowText(fixture)).not.toContain('Nothing in the next');
   });
 });

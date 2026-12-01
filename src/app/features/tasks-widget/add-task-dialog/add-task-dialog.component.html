@@ -1,0 +1,74 @@
+<cxs-dialog size="md" title="Add task" [open]="true" (openChange)="onOpenChange($event)">
+  @if (!hasCalendars()) {
+    <p class="text-sm text-(--cxs-color-on-surface-muted)" role="alert">
+      You need a calendar before you can add tasks. Create one in Planning first.
+    </p>
+  } @else {
+    <form class="flex flex-col gap-4" novalidate (ngSubmit)="save()">
+      <cxs-input
+        label="Title"
+        name="title"
+        placeholder="What needs doing?"
+        [required]="true"
+        [invalid]="!!titleError()"
+        [autofocus]="true"
+        [ngModel]="title()"
+        (ngModelChange)="title.set($event)"
+      >
+        @if (titleError()) {
+          <span cxsInputError>{{ titleError() }}</span>
+        }
+      </cxs-input>
+
+      @if (showCalendarSelect()) {
+        <cxs-select
+          label="Calendar"
+          name="calendar"
+          [ngModel]="calendarId()"
+          (ngModelChange)="calendarId.set($event)"
+        >
+          @for (calendar of calendars(); track calendar.id) {
+            <option [value]="calendar.id">{{ calendar.title }}</option>
+          }
+        </cxs-select>
+      }
+
+      <div class="grid gap-3 grid-cols-[1fr_8rem]">
+        <cxs-datepicker
+          label="Due date"
+          name="dueDate"
+          [ngModel]="dueDate()"
+          (ngModelChange)="onDateChange($event)"
+        />
+        <!-- cerxos-ui has no time input; this matches the calendar item dialog's native time field. -->
+        <label class="flex flex-col gap-1.5 text-sm font-medium text-(--cxs-color-on-surface)">
+          Time
+          <input
+            class="rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-sm font-normal text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus) disabled:cursor-not-allowed disabled:opacity-50"
+            type="time"
+            name="dueTime"
+            [disabled]="!dueDate()"
+            [ngModel]="dueTime()"
+            (ngModelChange)="dueTime.set($event ?? '')"
+          />
+        </label>
+      </div>
+      @if (dueDate() && !dueTime()) {
+        <p class="-mt-2 text-xs text-(--cxs-color-on-surface-muted)">No time means due by the end of the day.</p>
+      }
+
+      @if (error()) {
+        <p class="text-sm text-(--cxs-color-danger)" role="alert">{{ error() }}</p>
+      }
+
+      <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+    </form>
+  }
+
+  <div cxsDialogActions class="flex justify-end gap-2">
+    <cxs-button variant="ghost" (click)="onOpenChange(false)">Cancel</cxs-button>
+    <cxs-button variant="primary" [disabled]="!hasCalendars() || isSaving()" (click)="save()">
+      {{ isSaving() ? 'Adding…' : 'Add task' }}
+    </cxs-button>
+  </div>
+</cxs-dialog>
