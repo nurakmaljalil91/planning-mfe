@@ -11,6 +11,7 @@ import {
   signal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { CxsButtonComponent, CxsCheckboxComponent, CxsDialogComponent } from 'cerxos-ui';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 
@@ -75,6 +76,8 @@ export class CalendarComponent implements OnInit {
   private readonly taskService = inject(PlannerTaskService);
   private readonly reminderService = inject(ReminderService);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  /** Optional so the calendar still works where it is rendered outside a route. */
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
@@ -116,7 +119,24 @@ export class CalendarComponent implements OnInit {
   readonly hours = Array.from({ length: 13 }, (_, index) => index + 7);
 
   ngOnInit(): void {
+    this.applyDateQueryParam();
     this.loadData();
+  }
+
+  /** Opens the calendar on `?date=YYYY-MM-DD` (used by scheduled list items); invalid values are ignored. */
+  private applyDateQueryParam(): void {
+    const value = this.route?.snapshot?.queryParamMap?.get('date');
+    const match = value ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
+    if (!match) {
+      return;
+    }
+    const [year, month, day] = match.slice(1).map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+      return;
+    }
+    this.currentDate = date;
+    this.selectedDate = date;
   }
 
   get viewLabel(): string {

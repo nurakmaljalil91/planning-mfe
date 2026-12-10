@@ -158,3 +158,96 @@ export type UpdateReminderDto = {
   title?: string;
   reminderDateTime?: string;
 }
+
+/** Kind of a planner list; decides which extra item fields apply. */
+export type ListKind = 'general' | 'grocery' | 'wishlist' | 'bucket';
+
+/** Priority of a wishlist item. */
+export type ListItemPriority = 'low' | 'medium' | 'high';
+
+/** Category of a bucket list item. */
+export type BucketCategory = 'travel' | 'experience' | 'learn' | 'adventure' | 'food' | 'other';
+
+/** Sum of a wishlist's unbought item prices in one currency. */
+export type UnboughtTotal = {
+  currency: string;
+  amount: number;
+}
+
+/** The Planner event a bucket item was scheduled as. */
+export type ScheduledEvent = {
+  id: number;
+  startTime: string;
+  isAllDay: boolean;
+}
+
+export type PlannerList = {
+  id: number;
+  name: string;
+  kind: ListKind;
+  sortOrder: number;
+  isArchived: boolean;
+  openCount: number;
+  totalCount: number;
+  /** Only set for wishlist lists. */
+  unboughtTotals: UnboughtTotal[] | null;
+}
+
+export type PlannerListItem = {
+  id: number;
+  listId: number;
+  text: string;
+  note: string | null;
+  quantity: number | null;
+  unit: string | null;
+  isChecked: boolean;
+  /** When the item was checked; the bought-on date for wishlists and the done date for bucket lists. */
+  checkedAt: string | null;
+  sortOrder: number;
+  price: number | null;
+  currency: string | null;
+  url: string | null;
+  priority: ListItemPriority | null;
+  category: BucketCategory | null;
+  /** Calendar date as `YYYY-MM-DD`. */
+  targetDate: string | null;
+  doneNote: string | null;
+  scheduledEvent: ScheduledEvent | null;
+}
+
+export type CreatePlannerListDto = {
+  name: string;
+  kind: ListKind;
+}
+
+/** Partial list update; omitted fields are left unchanged. */
+export type UpdatePlannerListDto = {
+  name?: string;
+  kind?: ListKind;
+  sortOrder?: number;
+  isArchived?: boolean;
+}
+
+/**
+ * Item fields sent on add and update. The update is a full replace of these fields, so omitted
+ * fields are cleared. Kind-specific fields must only be sent for items in lists of that kind.
+ */
+export type PlannerListItemFields = {
+  text: string;
+  note?: string | null;
+  quantity?: number | null;
+  unit?: string | null;
+  price?: number | null;
+  currency?: string | null;
+  url?: string | null;
+  priority?: ListItemPriority | null;
+  category?: BucketCategory | null;
+  targetDate?: string | null;
+}
+
+export type ScheduleListItemDto = {
+  calendarId: number;
+  startTime: string;
+  endTime: string;
+  isAllDay: boolean;
+}

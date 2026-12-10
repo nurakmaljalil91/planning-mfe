@@ -1,0 +1,138 @@
+<cxs-dialog
+  size="md"
+  [open]="true"
+  [title]="isEdit() ? 'Edit item' : 'Add item'"
+  (openChange)="!$event && dismissed.emit()"
+>
+  <form class="flex flex-col gap-4" novalidate (ngSubmit)="save()">
+    <cxs-input
+      label="Name"
+      name="text"
+      [autofocus]="true"
+      [invalid]="!!errors().text"
+      [ngModel]="draft().text"
+      [required]="true"
+      (ngModelChange)="update('text', $event)"
+    >
+      @if (errors().text) {
+        <span cxsInputError>{{ errors().text }}</span>
+      }
+    </cxs-input>
+
+    @if (showQuantity()) {
+      <div class="grid grid-cols-2 gap-3" data-testid="quantity-fields">
+        <cxs-input
+          inputmode="decimal"
+          label="Quantity"
+          name="quantity"
+          [invalid]="!!errors().quantity"
+          [ngModel]="draft().quantity"
+          (ngModelChange)="update('quantity', $event)"
+        >
+          @if (errors().quantity) {
+            <span cxsInputError>{{ errors().quantity }}</span>
+          }
+        </cxs-input>
+        <cxs-input
+          label="Unit"
+          name="unit"
+          placeholder="pcs, kg…"
+          [ngModel]="draft().unit"
+          (ngModelChange)="update('unit', $event)"
+        />
+      </div>
+    }
+
+    @if (isWishlist()) {
+      <div class="grid grid-cols-[1fr_7rem] gap-3" data-testid="wishlist-fields">
+        <cxs-input
+          inputmode="decimal"
+          label="Price"
+          name="price"
+          placeholder="0.00"
+          [invalid]="!!errors().price"
+          [ngModel]="draft().price"
+          (ngModelChange)="update('price', $event)"
+        >
+          @if (errors().price) {
+            <span cxsInputError>{{ errors().price }}</span>
+          }
+        </cxs-input>
+        <cxs-input
+          label="Currency"
+          name="currency"
+          [invalid]="!!errors().currency"
+          [ngModel]="draft().currency"
+          (ngModelChange)="update('currency', $event)"
+        >
+          @if (errors().currency) {
+            <span cxsInputError>{{ errors().currency }}</span>
+          }
+        </cxs-input>
+      </div>
+      <cxs-input
+        label="Link"
+        name="url"
+        placeholder="https://"
+        type="url"
+        [invalid]="!!errors().url"
+        [ngModel]="draft().url"
+        (ngModelChange)="update('url', $event)"
+      >
+        @if (errors().url) {
+          <span cxsInputError>{{ errors().url }}</span>
+        }
+      </cxs-input>
+      <cxs-radio-chip-group
+        label="Priority"
+        name="priority"
+        [ngModel]="draft().priority"
+        [options]="priorityOptions"
+        (ngModelChange)="update('priority', $event)"
+      />
+    }
+
+    @if (isBucket()) {
+      <div class="grid grid-cols-2 gap-3" data-testid="bucket-fields">
+        <cxs-select
+          label="Category"
+          name="category"
+          placeholder="No category"
+          [ngModel]="draft().category"
+          (ngModelChange)="update('category', $event)"
+        >
+          @for (category of categories; track category.value) {
+            <option [value]="category.value">{{ category.label }}</option>
+          }
+        </cxs-select>
+        <cxs-datepicker
+          label="Target date"
+          name="targetDate"
+          [ngModel]="draft().targetDate"
+          (ngModelChange)="update('targetDate', $event)"
+        />
+      </div>
+    }
+
+    <cxs-textarea
+      label="Note"
+      name="note"
+      [ngModel]="draft().note"
+      [rows]="3"
+      (ngModelChange)="update('note', $event)"
+    />
+
+    @if (error()) {
+      <p class="text-sm text-(--cxs-color-danger)" role="alert">{{ error() }}</p>
+    }
+
+    <button aria-hidden="true" hidden tabindex="-1" type="submit"></button>
+  </form>
+
+  <div class="flex justify-end gap-2" cxsDialogActions>
+    <cxs-button variant="ghost" (click)="dismissed.emit()">Cancel</cxs-button>
+    <cxs-button variant="primary" [disabled]="isSaving()" (click)="save()">
+      {{ isSaving() ? 'Saving…' : isEdit() ? 'Save' : 'Add item' }}
+    </cxs-button>
+  </div>
+</cxs-dialog>

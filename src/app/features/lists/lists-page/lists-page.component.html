@@ -1,0 +1,125 @@
+<section class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 text-(--cxs-color-on-surface)">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-(--cxs-color-border) pb-5">
+    <div>
+      <h1 class="text-2xl font-semibold">Lists</h1>
+      <p class="mt-1 text-sm text-(--cxs-color-on-surface-muted)">
+        Groceries, things to buy, bucket list and anything else you want to keep track of.
+      </p>
+    </div>
+    <div class="flex items-center gap-4">
+      <cxs-toggle
+        ariaLabel="Show archived lists"
+        label="Show archived"
+        size="sm"
+        [checked]="showArchived()"
+        (checkedChange)="onShowArchivedChange($event)"
+      />
+      <cxs-button icon="plus" variant="primary" (click)="openCreate()">New list</cxs-button>
+    </div>
+  </header>
+
+  @if (actionError()) {
+    <p class="text-sm text-(--cxs-color-danger)" role="alert">{{ actionError() }}</p>
+  }
+
+  @if (isLoading()) {
+    <div aria-busy="true" class="flex flex-col gap-3">
+      @for (_ of [1, 2, 3]; track $index) {
+        <div class="h-16 animate-pulse rounded-(--cxs-radius-md) bg-(--cxs-color-surface-hover)"></div>
+      }
+    </div>
+  } @else if (loadError()) {
+    <div class="flex flex-col items-start gap-3" role="alert">
+      <p class="text-sm text-(--cxs-color-danger)">{{ loadError() }}</p>
+      <cxs-button size="sm" variant="outline" (click)="load()">Retry</cxs-button>
+    </div>
+  } @else {
+    @if (activeLists().length === 0) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-(--cxs-radius-md) border border-dashed border-(--cxs-color-border) px-6 py-12 text-center"
+        data-testid="lists-empty"
+      >
+        <p class="font-medium">No lists yet</p>
+        <p class="text-sm text-(--cxs-color-on-surface-muted)">
+          Start a grocery list, a wishlist of things to buy, or a bucket list of things to do.
+        </p>
+        <cxs-button icon="plus" variant="primary" (click)="openCreate()">Create a list</cxs-button>
+      </div>
+    } @else {
+      <ul class="flex flex-col gap-2" data-testid="lists">
+        @for (list of activeLists(); track list.id) {
+          <li
+            class="flex items-center gap-3 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-4 py-3 transition hover:bg-(--cxs-color-surface-hover)"
+            [attr.data-list-id]="list.id"
+          >
+            <a class="flex min-w-0 flex-1 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--cxs-color-focus) rounded-(--cxs-radius-sm)" [routerLink]="[list.id]">
+              <span class="truncate font-medium" data-testid="list-name">{{ list.name }}</span>
+              <cxs-badge size="sm" variant="neutral" [attr.data-kind]="list.kind">{{ kindLabel(list.kind) }}</cxs-badge>
+            </a>
+            <span
+              class="text-sm tabular-nums text-(--cxs-color-on-surface-muted)"
+              data-testid="open-count"
+              [attr.aria-label]="list.openCount + ' open items'"
+            >
+              {{ list.openCount }}
+            </span>
+            <cxs-action-menu
+              align="end"
+              [ariaLabel]="'Actions for ' + list.name"
+              [items]="activeActions"
+              [menuLabel]="list.name"
+              (itemSelected)="onAction(list, $event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+
+    @if (showArchived()) {
+      <section class="flex flex-col gap-2" data-testid="archived-lists">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-(--cxs-color-on-surface-muted)">Archived</h2>
+        @if (archivedLists().length === 0) {
+          <p class="text-sm text-(--cxs-color-on-surface-muted)">No archived lists.</p>
+        } @else {
+          <ul class="flex flex-col gap-2">
+            @for (list of archivedLists(); track list.id) {
+              <li
+                class="flex items-center gap-3 rounded-(--cxs-radius-md) border border-(--cxs-color-border) px-4 py-3 opacity-80"
+                [attr.data-list-id]="list.id"
+              >
+                <a class="flex min-w-0 flex-1 items-center gap-3" [routerLink]="[list.id]">
+                  <span class="truncate" data-testid="list-name">{{ list.name }}</span>
+                  <cxs-badge size="sm" variant="neutral">{{ kindLabel(list.kind) }}</cxs-badge>
+                </a>
+                <cxs-action-menu
+                  align="end"
+                  [ariaLabel]="'Actions for ' + list.name"
+                  [items]="archivedActions"
+                  [menuLabel]="list.name"
+                  (itemSelected)="onAction(list, $event)"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+</section>
+
+@if (dialog()?.type === 'create') {
+  <app-list-form-dialog (dismissed)="closeDialog()" (saved)="onSaved($event)" />
+}
+@if (editTarget(); as list) {
+  <app-list-form-dialog [list]="list" (dismissed)="closeDialog()" (saved)="onSaved($event)" />
+}
+@if (deleteTarget(); as list) {
+  <app-confirm-dialog
+    title="Delete list"
+    [busy]="isDeleting()"
+    [error]="deleteError()"
+    [message]="deleteMessage(list)"
+    (confirmed)="confirmDelete(list)"
+    (dismissed)="closeDialog()"
+  />
+}

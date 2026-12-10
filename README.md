@@ -2,6 +2,31 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.9.
 
+## Routes
+
+The shell mounts `./Routes` (`PLANNING_ROUTES`) at `/planning`. Paths below are relative to that.
+
+| Path | Page |
+| --- | --- |
+| `` | Calendar. Accepts `?date=YYYY-MM-DD` to open on that date (invalid values are ignored). |
+| `manage-calendar` | Public calendar administration (Admin only). |
+| `lists` | Lists overview: create, rename, change kind, archive/unarchive and delete lists. |
+| `lists/:id` | One list: quick-add, check/uncheck, edit and delete items, and a collapsible Done section. |
+
+### Lists
+
+Lists are PlannerService data (`/api/lists`, `/api/listitems`) and come in four kinds:
+
+- **general** and **grocery**: text, note, quantity and unit.
+- **wishlist**: price and currency, link and priority. Checked means bought; the page shows the
+  unbought total per currency and a "Bought" section.
+- **bucket**: category and target date. Checking asks for an optional done note. Open items can be
+  scheduled as a Planner event in one of the user's own calendars ("Schedule it"); a scheduled item
+  links to `/planning?date=<event date>`.
+
+The editor only sends the fields for the list's kind, because PlannerService rejects the others.
+Code lives in `src/app/features/lists/`; `lists.mock.ts` holds sample lists of every kind for tests.
+
 ## Development server
 
 To start a local development server, run:

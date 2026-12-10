@@ -1,0 +1,85 @@
+<cxs-dialog
+  size="md"
+  title="Schedule it"
+  [description]="item().text"
+  [open]="true"
+  (openChange)="!$event && dismissed.emit()"
+>
+  @if (isLoading()) {
+    <p aria-busy="true" class="text-sm text-(--cxs-color-on-surface-muted)">Loading calendars…</p>
+  } @else if (loadError()) {
+    <p class="text-sm text-(--cxs-color-danger)" role="alert">{{ loadError() }}</p>
+  } @else if (!hasCalendars()) {
+    <p class="text-sm text-(--cxs-color-on-surface-muted)" data-testid="no-calendars" role="alert">
+      You need a calendar of your own first.
+      <a class="text-(--cxs-color-primary) underline" [routerLink]="['../..']">Create one in the calendar.</a>
+    </p>
+  } @else {
+    <form class="flex flex-col gap-4" novalidate (ngSubmit)="save()">
+      <cxs-select
+        label="Calendar"
+        name="calendar"
+        [ngModel]="calendarId()"
+        (ngModelChange)="calendarId.set($event)"
+      >
+        @for (calendar of calendars(); track calendar.id) {
+          <option [value]="calendar.id">{{ calendar.title }}</option>
+        }
+      </cxs-select>
+
+      <cxs-datepicker
+        label="Date"
+        name="date"
+        [ngModel]="date()"
+        [required]="true"
+        (ngModelChange)="date.set($event ?? '')"
+      />
+
+      <cxs-toggle label="All day" size="sm" [checked]="isAllDay()" (checkedChange)="isAllDay.set($event)" />
+
+      @if (!isAllDay()) {
+        <!-- cerxos-ui has no time input; this matches the calendar item dialog's native time fields. -->
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1.5 text-sm font-medium text-(--cxs-color-on-surface)">
+            Start
+            <input
+              class="rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-sm font-normal text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
+              name="startTime"
+              type="time"
+              [attr.aria-invalid]="timeError() ? 'true' : null"
+              [ngModel]="startTime()"
+              (ngModelChange)="startTime.set($event ?? '')"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium text-(--cxs-color-on-surface)">
+            End
+            <input
+              class="rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-sm font-normal text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
+              name="endTime"
+              type="time"
+              [attr.aria-invalid]="timeError() ? 'true' : null"
+              [ngModel]="endTime()"
+              (ngModelChange)="endTime.set($event ?? '')"
+            />
+          </label>
+        </div>
+        @if (timeError()) {
+          <p class="-mt-2 text-sm text-(--cxs-color-danger)" data-testid="time-error" role="alert">{{ timeError() }}</p>
+        }
+      }
+
+      @if (error()) {
+        <p class="text-sm text-(--cxs-color-danger)" role="alert">{{ error() }}</p>
+      }
+
+      <button aria-hidden="true" hidden tabindex="-1" type="submit"></button>
+    </form>
+  }
+
+  <div class="flex justify-end gap-2" cxsDialogActions>
+    <cxs-button variant="ghost" (click)="dismissed.emit()">Cancel</cxs-button>
+    <cxs-button variant="primary" [disabled]="!canSave()" (click)="save()">
+      {{ isSaving() ? 'Scheduling…' : 'Schedule' }}
+    </cxs-button>
+  </div>
+</cxs-dialog>

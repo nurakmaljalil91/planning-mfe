@@ -1,0 +1,49 @@
+<cxs-dialog
+  size="md"
+  [open]="true"
+  [title]="isEdit() ? 'Edit list' : 'New list'"
+  (openChange)="!$event && dismissed.emit()"
+>
+  <form class="flex flex-col gap-4" novalidate (ngSubmit)="save()">
+    <cxs-input
+      label="Name"
+      name="name"
+      placeholder="e.g. Groceries"
+      [autofocus]="true"
+      [invalid]="!!nameError()"
+      [ngModel]="name()"
+      [required]="true"
+      (ngModelChange)="name.set($event ?? '')"
+    >
+      @if (nameError()) {
+        <span cxsInputError>{{ nameError() }}</span>
+      }
+    </cxs-input>
+
+    <cxs-radio-chip-group
+      label="Kind"
+      name="kind"
+      [ngModel]="kind()"
+      [options]="kindOptions"
+      (ngModelChange)="kind.set($event)"
+    />
+    @if (isEdit()) {
+      <p class="-mt-2 text-xs text-(--cxs-color-on-surface-muted)">
+        Changing the kind keeps item details; switch back to see them again.
+      </p>
+    }
+
+    @if (error()) {
+      <p class="text-sm text-(--cxs-color-danger)" role="alert">{{ error() }}</p>
+    }
+
+    <button aria-hidden="true" hidden tabindex="-1" type="submit"></button>
+  </form>
+
+  <div class="flex justify-end gap-2" cxsDialogActions>
+    <cxs-button variant="ghost" (click)="dismissed.emit()">Cancel</cxs-button>
+    <cxs-button variant="primary" [disabled]="!canSave()" (click)="save()">
+      {{ isSaving() ? 'Saving…' : isEdit() ? 'Save' : 'Create list' }}
+    </cxs-button>
+  </div>
+</cxs-dialog>

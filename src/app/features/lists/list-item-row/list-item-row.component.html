@@ -1,0 +1,94 @@
+<div class="item-row" [attr.data-item-id]="item().id" [class.item-row--checked]="item().isChecked">
+  <div class="item-check">
+    <cxs-checkbox
+      size="sm"
+      [ariaLabel]="item().text"
+      [checked]="checked()"
+      [disabled]="busy()"
+      (valueChange)="checkedChange.emit($event)"
+    />
+  </div>
+
+  <div class="flex min-w-0 flex-1 flex-col gap-1">
+    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <button
+        class="item-text cursor-pointer text-left text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-(--cxs-color-focus) rounded-(--cxs-radius-sm)"
+        type="button"
+        [attr.aria-label]="'Edit ' + item().text"
+        (click)="edit.emit()"
+      >
+        {{ item().text }}
+      </button>
+      @if (quantityLabel(); as quantity) {
+        <span class="text-sm text-(--cxs-color-on-surface-muted)" data-testid="quantity">{{ quantity }}</span>
+      }
+      @if (priceLabel(); as price) {
+        <span class="text-sm font-semibold tabular-nums" data-testid="price">{{ price }}</span>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs text-(--cxs-color-on-surface-muted)">
+      @if (priority(); as p) {
+        <cxs-badge size="sm" [attr.data-priority]="p.value" [variant]="p.variant">{{ p.label }}</cxs-badge>
+      }
+      @if (url(); as link) {
+        <a
+          class="underline hover:text-(--cxs-color-primary)"
+          data-testid="item-link"
+          rel="noopener noreferrer"
+          target="_blank"
+          [attr.aria-label]="'Open link for ' + item().text + ' (opens in a new tab)'"
+          [href]="link"
+        >
+          Link ↗
+        </a>
+      }
+      @if (categoryLabel(); as category) {
+        <cxs-badge data-testid="category" size="sm" variant="neutral">{{ category }}</cxs-badge>
+      }
+      @if (targetLabel(); as target) {
+        <span data-testid="target-date">{{ target }}</span>
+      }
+      @if (scheduled(); as s) {
+        <a
+          class="font-medium text-(--cxs-color-primary) underline"
+          data-testid="scheduled"
+          [queryParams]="{ date: s.date }"
+          [routerLink]="['../..']"
+        >
+          {{ s.label }}
+        </a>
+      }
+      @if (checkedDateLabel(); as checkedDate) {
+        <span data-testid="checked-date">{{ checkedDate }}</span>
+      }
+    </div>
+
+    @if (doneNote(); as note) {
+      <p class="text-sm italic text-(--cxs-color-on-surface-muted)" data-testid="done-note">{{ note }}</p>
+    } @else if (item().note) {
+      <p class="text-xs text-(--cxs-color-on-surface-muted)" data-testid="note">{{ item().note }}</p>
+    }
+  </div>
+
+  @if (canSchedule()) {
+    <cxs-button
+      size="sm"
+      variant="outline"
+      [ariaLabel]="'Schedule ' + item().text"
+      [disabled]="busy()"
+      (click)="schedule.emit()"
+    >
+      Schedule it
+    </cxs-button>
+  }
+
+  <cxs-action-menu
+    align="end"
+    [ariaLabel]="'Actions for ' + item().text"
+    [disabled]="busy()"
+    [items]="actions"
+    [menuLabel]="item().text"
+    (itemSelected)="onAction($event)"
+  />
+</div>

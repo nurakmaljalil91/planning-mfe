@@ -1,0 +1,64 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+import {
+  BaseResponse,
+  CreatePlannerListDto,
+  PlannerList,
+  PlannerListItem,
+  PlannerListItemFields,
+  UpdatePlannerListDto,
+} from '../models/planner.models';
+import { toHttpParams } from './http-params';
+
+/** Client for the PlannerService `/api/lists` endpoints. */
+@Injectable({ providedIn: 'root' })
+export class ListService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiBaseUrl}/api/lists`;
+
+  /** Lists the caller's lists; archived lists are only included when asked for. */
+  getLists(includeArchived = false): Observable<PlannerList[]> {
+    const params = toHttpParams({ includeArchived: includeArchived || undefined });
+    return this.http
+      .get<BaseResponse<PlannerList[]>>(this.baseUrl, { params })
+      .pipe(map((response) => response.data));
+  }
+
+  getList(id: number): Observable<PlannerList> {
+    return this.http
+      .get<BaseResponse<PlannerList>>(`${this.baseUrl}/${id}`)
+      .pipe(map((response) => response.data));
+  }
+
+  createList(dto: CreatePlannerListDto): Observable<PlannerList> {
+    return this.http
+      .post<BaseResponse<PlannerList>>(this.baseUrl, dto)
+      .pipe(map((response) => response.data));
+  }
+
+  updateList(id: number, dto: UpdatePlannerListDto): Observable<PlannerList> {
+    return this.http
+      .patch<BaseResponse<PlannerList>>(`${this.baseUrl}/${id}`, dto)
+      .pipe(map((response) => response.data));
+  }
+
+  deleteList(id: number): Observable<void> {
+    return this.http.delete<BaseResponse<string>>(`${this.baseUrl}/${id}`).pipe(map(() => undefined));
+  }
+
+  /** Items of a list: open items in sort order, then checked items, most recently checked first. */
+  getItems(listId: number): Observable<PlannerListItem[]> {
+    return this.http
+      .get<BaseResponse<PlannerListItem[]>>(`${this.baseUrl}/${listId}/items`)
+      .pipe(map((response) => response.data));
+  }
+
+  addItem(listId: number, fields: PlannerListItemFields): Observable<PlannerListItem> {
+    return this.http
+      .post<BaseResponse<PlannerListItem>>(`${this.baseUrl}/${listId}/items`, fields)
+      .pipe(map((response) => response.data));
+  }
+}
