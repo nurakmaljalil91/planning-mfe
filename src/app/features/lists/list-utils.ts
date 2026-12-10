@@ -2,11 +2,15 @@ import { formatDate, formatNumber, getCurrencySymbol } from '@angular/common';
 
 import {
   BucketCategory,
+  GROCERY_AISLES,
+  GroceryAisle,
   ListItemPriority,
   ListKind,
+  PlannerList,
   PlannerListItem,
   PlannerListItemFields,
 } from '../../core/models/planner.models';
+import { CxsActionMenuItem } from 'cerxos-ui';
 
 const LOCALE = 'en-US';
 
@@ -31,6 +35,61 @@ export const BUCKET_CATEGORIES: readonly { value: BucketCategory; label: string 
   { value: 'food', label: 'Food' },
   { value: 'other', label: 'Other' },
 ];
+
+export const AISLE_LABELS: Readonly<Record<GroceryAisle, string>> = {
+  produce: 'Produce',
+  bakery: 'Bakery',
+  meat_fish: 'Meat & fish',
+  dairy_eggs: 'Dairy & eggs',
+  frozen: 'Frozen',
+  pantry: 'Pantry',
+  drinks: 'Drinks',
+  household: 'Household',
+  personal_care: 'Personal care',
+  other: 'Other',
+};
+
+/** Aisle choices for the item editor, in store-walk order. */
+export const AISLE_OPTIONS: readonly { value: GroceryAisle; label: string }[] = GROCERY_AISLES.map(
+  (value) => ({
+    value,
+    label: AISLE_LABELS[value],
+  }),
+);
+
+/** A heading and the grocery items under it. */
+export type AisleGroup = {
+  aisle: GroceryAisle;
+  label: string;
+  items: PlannerListItem[];
+};
+
+/**
+ * Groups grocery items by aisle in store-walk order. Items without an aisle go under Other,
+ * empty aisles are left out, and items keep their order within an aisle.
+ */
+export function groupByAisle(items: readonly PlannerListItem[]): AisleGroup[] {
+  return GROCERY_AISLES.map((aisle) => ({
+    aisle,
+    label: AISLE_LABELS[aisle],
+    items: items.filter((item) => (item.aisle ?? 'other') === aisle),
+  })).filter((group) => group.items.length > 0);
+}
+
+/** Checked items whose text contains `query` (case-insensitive), for quick-add suggestions. */
+export function suggestBoughtItems(
+  items: readonly PlannerListItem[],
+  query: string,
+  limit = 5,
+): PlannerListItem[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return [];
+  }
+  return items
+    .filter((item) => item.isChecked && item.text.toLowerCase().includes(needle))
+    .slice(0, limit);
+}
 
 /** Currency used when a wishlist has no priced items yet. */
 export const FALLBACK_CURRENCY = 'MYR';
@@ -127,6 +186,8 @@ export type ItemDraft = {
   priority: ListItemPriority;
   category: BucketCategory | '';
   targetDate: string;
+  aisle: GroceryAisle | '';
+  isStaple: boolean;
 };
 
 export function emptyDraft(currency = FALLBACK_CURRENCY): ItemDraft {
@@ -141,10 +202,15 @@ export function emptyDraft(currency = FALLBACK_CURRENCY): ItemDraft {
     priority: 'medium',
     category: '',
     targetDate: '',
+    aisle: '',
+    isStaple: false,
   };
 }
 
-export function draftFromItem(item: PlannerListItem, fallbackCurrency = FALLBACK_CURRENCY): ItemDraft {
+export function draftFromItem(
+  item: PlannerListItem,
+  fallbackCurrency = FALLBACK_CURRENCY,
+): ItemDraft {
   return {
     text: item.text,
     note: item.note ?? '',
@@ -156,6 +222,8 @@ export function draftFromItem(item: PlannerListItem, fallbackCurrency = FALLBACK
     priority: item.priority ?? 'medium',
     category: item.category ?? '',
     targetDate: item.targetDate ?? '',
+    aisle: item.aisle ?? '',
+    isStaple: item.isStaple,
   };
 }
 
@@ -245,5 +313,67 @@ export function fieldsFromDraft(kind: ListKind, draft: ItemDraft): PlannerListIt
     fields.targetDate = draft.targetDate || null;
   }
 
+  if (kind === 'grocery') {
+    fields.aisle = draft.aisle || null;
+    fields.isStaple = draft.isStaple;
+  }
+
   return fields;
+}
+
+/** `"Eggs" was moved back to the list.` */
+export function movedBackMessage(item: PlannerListItem): string {
+  return `"${item.text}" was moved back to the list.`;
+}
+
+/** The list page's actions menu: grocery trip actions first, then rename, archive and delete. */
+export function listActionItems(kind: ListKind, isArchived: boolean): CxsActionMenuItem[] {
+  return [
+    ...(kind === 'grocery'
+      ? [
+          { label: 'Start new trip', value: 'new-trip' },
+          { label: 'Clear done', value: 'clear-done' },
+        ]
+      : []),
+    { label: 'Rename or change kind', value: 'edit' },
+    isArchived
+      ? { label: 'Unarchive', value: 'unarchive' }
+      : { label: 'Archive', value: 'archive' },
+    { label: 'Delete list', value: 'delete', tone: 'danger' },
+  ];
+}
+
+/** [items] with [item] replacing the item with its id, or added, in display order. */
+export function upsertSorted(items: PlannerListItem[], item: PlannerListItem): PlannerListItem[] {
+  const exists = items.some((i) => i.id === item.id);
+  return sortItems(exists ? items.map((i) => (i.id === item.id ? item : i)) : [...items, item]);
+}
+
+/** A copy of [pending] with item [id]'s pending checked state set, or cleared when undefined. */
+export function withPending(
+  pending: ReadonlyMap<number, boolean>,
+  id: number,
+  checked: boolean | undefined,
+): ReadonlyMap<number, boolean> {
+  const next = new Map(pending);
+  if (checked === undefined) {
+    next.delete(id);
+  } else {
+    next.set(id, checked);
+  }
+  return next;
+}
+
+/** Unbought wishlist totals with a display label each, such as `RM 1,000.00`. */
+export function totalLabels(
+  totals: { currency: string; amount: number }[] | null | undefined,
+): { currency: string; amount: number; label: string }[] {
+  return (totals ?? []).map((t) => ({ ...t, label: formatMoney(t.amount, t.currency) }));
+}
+
+/** The confirmation for deleting a list with all its items, or one item. */
+export function deleteMessage(target: PlannerList | PlannerListItem): string {
+  return 'name' in target
+    ? `Delete "${target.name}" and all its items? This cannot be undone.`
+    : `Delete "${target.text}"?`;
 }

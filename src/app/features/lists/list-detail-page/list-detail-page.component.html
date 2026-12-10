@@ -55,6 +55,16 @@
       </div>
     }
 
+    @if (isGrocery()) {
+      <app-grocery-trip
+        [items]="items()"
+        [listId]="listId()"
+        (doneCleared)="onDoneCleared()"
+        (failed)="actionError.set($event)"
+        (tripStarted)="onTripStarted($event)"
+      />
+    }
+
     <form class="flex items-start gap-2" data-testid="quick-add" novalidate (ngSubmit)="quickAdd()">
       <div class="flex-1">
         <cxs-input
@@ -70,9 +80,27 @@
       <cxs-button ariaLabel="Add an item with details" variant="ghost" (click)="openAddItem()">Details…</cxs-button>
     </form>
 
+    @if (suggestions().length > 0) {
+      <div aria-label="Bought before" class="-mt-2 flex flex-wrap items-center gap-2" data-testid="suggestions" role="group">
+        <span class="text-xs text-(--cxs-color-on-surface-muted)">Bought before:</span>
+        @for (item of suggestions(); track item.id) {
+          <cxs-button
+            size="sm"
+            variant="outline"
+            [ariaLabel]="'Put ' + item.text + ' back on the list'"
+            [disabled]="isBusy(item)"
+            (click)="pickSuggestion(item)"
+          >
+            {{ item.text }}
+          </cxs-button>
+        }
+      </div>
+    }
+
     @if (actionError()) {
       <p class="text-sm text-(--cxs-color-danger)" role="alert">{{ actionError() }}</p>
     }
+    <p aria-live="polite" class="text-sm text-(--cxs-color-on-surface-muted) empty:hidden" data-testid="status" role="status">{{ statusMessage() }}</p>
 
     @if (openItems().length === 0) {
       <p class="text-sm text-(--cxs-color-on-surface-muted)" data-testid="no-open-items">
@@ -82,6 +110,34 @@
           Nothing here yet. Add your first item above.
         }
       </p>
+    } @else if (isGrocery()) {
+      <div class="flex flex-col gap-4" data-testid="open-items">
+        @for (group of aisleGroups(); track group.aisle) {
+          <section [attr.aria-labelledby]="'aisle-' + group.aisle" [attr.data-aisle]="group.aisle">
+            <h2
+              class="mb-2 text-xs font-semibold uppercase tracking-wide text-(--cxs-color-on-surface-muted)"
+              [id]="'aisle-' + group.aisle"
+            >
+              {{ group.label }}
+            </h2>
+            <ul class="flex flex-col gap-2" [attr.aria-label]="group.label + ' items'">
+              @for (item of group.items; track item.id) {
+                <li>
+                  <app-list-item-row
+                    [busy]="isBusy(item)"
+                    [checked]="displayChecked(item)"
+                    [item]="item"
+                    [kind]="list.kind"
+                    (checkedChange)="onCheckedChange(item, $event)"
+                    (delete)="openItemDialog('delete-item', item)"
+                    (edit)="openItemDialog('edit-item', item)"
+                  />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
     } @else {
       <ul aria-label="Open items" class="flex flex-col gap-2" data-testid="open-items">
         @for (item of openItems(); track item.id) {
@@ -131,7 +187,7 @@
         title="Delete list"
         [busy]="isDeleting()"
         [error]="deleteError()"
-        [message]="deleteListMessage(list)"
+        [message]="deleteMessage(list)"
         (confirmed)="confirmDeleteList(list)"
         (dismissed)="closeDialog()"
       />
@@ -160,7 +216,7 @@
         title="Delete item"
         [busy]="isDeleting()"
         [error]="deleteError()"
-        [message]="deleteItemMessage(item)"
+        [message]="deleteMessage(item)"
         (confirmed)="confirmDeleteItem(item)"
         (dismissed)="closeDialog()"
       />

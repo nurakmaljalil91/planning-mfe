@@ -168,6 +168,33 @@ export type ListItemPriority = 'low' | 'medium' | 'high';
 /** Category of a bucket list item. */
 export type BucketCategory = 'travel' | 'experience' | 'learn' | 'adventure' | 'food' | 'other';
 
+/** Aisle of a grocery item, listed in store-walk order in `GROCERY_AISLES`. */
+export type GroceryAisle =
+  | 'produce'
+  | 'bakery'
+  | 'meat_fish'
+  | 'dairy_eggs'
+  | 'frozen'
+  | 'pantry'
+  | 'drinks'
+  | 'household'
+  | 'personal_care'
+  | 'other';
+
+/** Grocery aisles in the order a shop is walked; grocery items are grouped in this order. */
+export const GROCERY_AISLES: readonly GroceryAisle[] = [
+  'produce',
+  'bakery',
+  'meat_fish',
+  'dairy_eggs',
+  'frozen',
+  'pantry',
+  'drinks',
+  'household',
+  'personal_care',
+  'other',
+];
+
 /** Sum of a wishlist's unbought item prices in one currency. */
 export type UnboughtTotal = {
   currency: string;
@@ -213,6 +240,12 @@ export type PlannerListItem = {
   targetDate: string | null;
   doneNote: string | null;
   scheduledEvent: ScheduledEvent | null;
+  /** Grocery items only; `null` is shown under Other. */
+  aisle: GroceryAisle | null;
+  /** Grocery staples come back unchecked when a new trip is started. */
+  isStaple: boolean;
+  /** Set on an add response when a checked grocery item with the same text was reused. */
+  reused?: boolean;
 }
 
 export type CreatePlannerListDto = {
@@ -243,6 +276,8 @@ export type PlannerListItemFields = {
   priority?: ListItemPriority | null;
   category?: BucketCategory | null;
   targetDate?: string | null;
+  aisle?: GroceryAisle | null;
+  isStaple?: boolean;
 }
 
 export type ScheduleListItemDto = {

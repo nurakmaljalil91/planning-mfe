@@ -56,9 +56,27 @@ export class ListService {
       .pipe(map((response) => response.data));
   }
 
+  /**
+   * Adds an item. On a grocery list, text matching a checked item reuses that item instead; the
+   * returned item then has `reused` set.
+   */
   addItem(listId: number, fields: PlannerListItemFields): Observable<PlannerListItem> {
     return this.http
       .post<BaseResponse<PlannerListItem>>(`${this.baseUrl}/${listId}/items`, fields)
+      .pipe(map((response) => response.data));
+  }
+
+  /** Starts a new trip on a grocery list, unchecking its checked staples; emits how many were unchecked. */
+  startNewTrip(listId: number): Observable<number> {
+    return this.http
+      .post<BaseResponse<number>>(`${this.baseUrl}/${listId}/newtrip`, {})
+      .pipe(map((response) => response.data));
+  }
+
+  /** Deletes a grocery list's checked items that are not staples; emits how many were deleted. */
+  clearDone(listId: number): Observable<number> {
+    return this.http
+      .post<BaseResponse<number>>(`${this.baseUrl}/${listId}/cleardone`, {})
       .pipe(map((response) => response.data));
   }
 }

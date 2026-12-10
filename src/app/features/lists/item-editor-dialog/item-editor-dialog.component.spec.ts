@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { ListKind, PlannerListItem } from '../../../core/models/planner.models';
 import { ListItemService } from '../../../core/services/list-item.service';
 import { ListService } from '../../../core/services/list.service';
-import { MOCK_BUCKET_ITEMS, MOCK_GROCERY_ITEMS, MOCK_WISHLIST_ITEMS } from '../lists.mock';
+import { makeListItem, MOCK_BUCKET_ITEMS, MOCK_GROCERY_ITEMS, MOCK_WISHLIST_ITEMS } from '../lists.mock';
 import { ItemEditorDialogComponent } from './item-editor-dialog.component';
 
 describe('ItemEditorDialogComponent', () => {
@@ -53,12 +53,48 @@ describe('ItemEditorDialogComponent', () => {
     expect(labels()).not.toContain('Link');
   });
 
-  it('shows only name, note, quantity and unit for grocery items', async () => {
+  it('shows name, note, quantity, unit, an aisle picker and a staple toggle for grocery items', async () => {
     await setup('grocery', MOCK_GROCERY_ITEMS[0]);
 
-    expect(labels()).toEqual(jasmine.arrayContaining(['Name', 'Quantity', 'Unit', 'Note']));
+    expect(labels()).toEqual(jasmine.arrayContaining(['Name', 'Quantity', 'Unit', 'Aisle', 'Note']));
+    expect(host().querySelector('[data-testid="staple-toggle"]')).not.toBeNull();
     expect(host().querySelector('[data-testid="wishlist-fields"]')).toBeNull();
     expect(host().querySelector('[data-testid="bucket-fields"]')).toBeNull();
+  });
+
+  it('shows only name, note, quantity and unit for general items', async () => {
+    await setup('general', makeListItem({ text: 'Passport' }));
+
+    expect(labels()).toEqual(jasmine.arrayContaining(['Name', 'Quantity', 'Unit', 'Note']));
+    expect(labels()).not.toContain('Aisle');
+    expect(host().querySelector('[data-testid="grocery-fields"]')).toBeNull();
+    expect(host().querySelector('[data-testid="wishlist-fields"]')).toBeNull();
+    expect(host().querySelector('[data-testid="bucket-fields"]')).toBeNull();
+  });
+
+  it('saves a grocery item’s aisle and staple flag', async () => {
+    await setup('grocery', MOCK_GROCERY_ITEMS[1]);
+    itemService.updateItem.and.returnValue(of({ ...MOCK_GROCERY_ITEMS[1], aisle: 'dairy_eggs', isStaple: true }));
+    component.update('aisle', 'dairy_eggs');
+    component.update('isStaple', true);
+
+    component.save();
+
+    expect(itemService.updateItem).toHaveBeenCalledWith(12, {
+      text: 'Milk',
+      note: null,
+      quantity: null,
+      unit: null,
+      aisle: 'dairy_eggs',
+      isStaple: true,
+    });
+  });
+
+  it('loads an existing grocery item’s aisle and staple flag into the form', async () => {
+    await setup('grocery', makeListItem({ id: 5, text: 'Rice', aisle: 'pantry', isStaple: true }));
+
+    expect(component.draft().aisle).toBe('pantry');
+    expect(component.draft().isStaple).toBeTrue();
   });
 
   it('preselects the default currency for a new wishlist item', async () => {
@@ -94,7 +130,14 @@ describe('ItemEditorDialogComponent', () => {
 
     component.save();
 
-    expect(itemService.updateItem).toHaveBeenCalledWith(11, { text: 'Eggs', note: null, quantity: 12, unit: 'pcs' });
+    expect(itemService.updateItem).toHaveBeenCalledWith(11, {
+      text: 'Eggs',
+      note: null,
+      quantity: 12,
+      unit: 'pcs',
+      aisle: null,
+      isStaple: false,
+    });
     expect(saved).toHaveBeenCalled();
   });
 

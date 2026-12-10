@@ -79,6 +79,8 @@ export class ListItemRowComponent {
     return { label: `${label} priority`, variant: PRIORITY_VARIANT[value] ?? 'neutral', value };
   });
 
+  readonly isStaple = computed(() => this.kind() === 'grocery' && this.item().isStaple);
+
   readonly url = computed(() => (this.kind() === 'wishlist' ? this.item().url : null));
 
   readonly categoryLabel = computed(() => {

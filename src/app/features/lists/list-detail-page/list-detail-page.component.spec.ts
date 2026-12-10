@@ -33,7 +33,15 @@ describe('ListDetailPageComponent', () => {
     Array.from(host().querySelectorAll('button')).find((b) => b.textContent?.trim() === label) as HTMLButtonElement;
 
   async function setup(list: PlannerList, items: PlannerListItem[]): Promise<void> {
-    listService = jasmine.createSpyObj('ListService', ['getList', 'getItems', 'addItem', 'updateList', 'deleteList']);
+    listService = jasmine.createSpyObj('ListService', [
+      'getList',
+      'getItems',
+      'addItem',
+      'updateList',
+      'deleteList',
+      'startNewTrip',
+      'clearDone',
+    ]);
     itemService = jasmine.createSpyObj('ListItemService', [
       'checkItem',
       'uncheckItem',

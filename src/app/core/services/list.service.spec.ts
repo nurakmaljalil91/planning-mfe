@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../../environments/environment';
-import { BaseResponse } from '../models/planner.models';
+import { BaseResponse, PlannerListItem } from '../models/planner.models';
 import { MOCK_GROCERY_ITEMS, MOCK_LISTS, MOCK_WISHLIST } from '../../features/lists/lists.mock';
 import { ListService } from './list.service';
 
@@ -103,5 +103,39 @@ describe('ListService', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ text: 'Eggs' });
     req.flush(ok(MOCK_GROCERY_ITEMS[0]));
+  });
+
+  it('sends grocery fields and passes the reused flag through', () => {
+    let result: PlannerListItem | undefined;
+    service.addItem(1, { text: 'eggs', aisle: 'dairy_eggs', isStaple: true }).subscribe((item) => (result = item));
+
+    const req = http.expectOne(`${BASE_URL}/1/items`);
+    expect(req.request.body).toEqual({ text: 'eggs', aisle: 'dairy_eggs', isStaple: true });
+    req.flush(ok({ ...MOCK_GROCERY_ITEMS[0], aisle: 'dairy_eggs', isStaple: true, reused: true }));
+
+    expect(result?.reused).toBeTrue();
+    expect(result?.aisle).toBe('dairy_eggs');
+  });
+
+  it('starts a new trip and emits the unchecked count', () => {
+    let result: number | undefined;
+    service.startNewTrip(1).subscribe((count) => (result = count));
+
+    const req = http.expectOne(`${BASE_URL}/1/newtrip`);
+    expect(req.request.method).toBe('POST');
+    req.flush(ok(3));
+
+    expect(result).toBe(3);
+  });
+
+  it('clears done items and emits the deleted count', () => {
+    let result: number | undefined;
+    service.clearDone(1).subscribe((count) => (result = count));
+
+    const req = http.expectOne(`${BASE_URL}/1/cleardone`);
+    expect(req.request.method).toBe('POST');
+    req.flush(ok(2));
+
+    expect(result).toBe(2);
   });
 });

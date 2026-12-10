@@ -5,14 +5,16 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
 import {
   CxsAccordionComponent,
   CxsAccordionItemComponent,
@@ -27,17 +29,25 @@ import { PlannerList, PlannerListItem } from '../../../core/models/planner.model
 import { ListItemService } from '../../../core/services/list-item.service';
 import { ListService } from '../../../core/services/list.service';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import { GroceryTripComponent } from '../grocery-trip/grocery-trip.component';
 import { DoneNoteDialogComponent } from '../done-note-dialog/done-note-dialog.component';
 import { ItemEditorDialogComponent } from '../item-editor-dialog/item-editor-dialog.component';
 import { ListFormDialogComponent } from '../list-form-dialog/list-form-dialog.component';
 import { ListItemRowComponent } from '../list-item-row/list-item-row.component';
 import {
   defaultCurrency,
+  deleteMessage,
   doneSectionTitle,
-  formatMoney,
+  groupByAisle,
   ITEM_TEXT_MAX,
   kindLabel,
+  listActionItems,
+  movedBackMessage,
   sortItems,
+  suggestBoughtItems,
+  totalLabels,
+  upsertSorted,
+  withPending,
 } from '../list-utils';
 import { ScheduleDialogComponent } from '../schedule-dialog/schedule-dialog.component';
 
@@ -66,6 +76,7 @@ type DetailDialog =
     ListItemRowComponent,
     ListFormDialogComponent,
     ConfirmDialogComponent,
+    GroceryTripComponent,
     ItemEditorDialogComponent,
     DoneNoteDialogComponent,
     ScheduleDialogComponent,
@@ -80,6 +91,7 @@ export class ListDetailPageComponent implements OnInit {
   private readonly itemService = inject(ListItemService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly listId = signal(0);
   readonly list = signal<PlannerList | null>(null);
@@ -88,6 +100,7 @@ export class ListDetailPageComponent implements OnInit {
   readonly notFound = signal(false);
   readonly loadError = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
+  readonly statusMessage = signal<string | null>(null);
   readonly quickAddText = signal('');
   readonly doneExpanded = signal(false);
   readonly dialog = signal<DetailDialog | null>(null);
@@ -99,18 +112,14 @@ export class ListDetailPageComponent implements OnInit {
   readonly kind = computed(() => this.list()?.kind ?? 'general');
   readonly openItems = computed(() => this.items().filter((i) => !i.isChecked));
   readonly doneItems = computed(() => this.items().filter((i) => i.isChecked));
+  readonly isGrocery = computed(() => this.kind() === 'grocery');
+  private readonly groceryTrip = viewChild(GroceryTripComponent);
+  readonly aisleGroups = computed(() => (this.isGrocery() ? groupByAisle(this.openItems()) : []));
+  readonly suggestions = computed(() => this.isGrocery() ? suggestBoughtItems(this.items(), this.quickAddText()) : []);
   readonly doneTitle = computed(() => `${doneSectionTitle(this.kind())} (${this.doneItems().length})`);
-  readonly totals = computed(() =>
-    this.kind() === 'wishlist'
-      ? (this.list()?.unboughtTotals ?? []).map((t) => ({ ...t, label: formatMoney(t.amount, t.currency) }))
-      : [],
-  );
+  readonly totals = computed(() => (this.kind() === 'wishlist' ? totalLabels(this.list()?.unboughtTotals) : []));
   readonly currency = computed(() => defaultCurrency(this.items(), this.list()?.unboughtTotals));
-  readonly listActions = computed<CxsActionMenuItem[]>(() => [
-    { label: 'Rename or change kind', value: 'edit' },
-    this.list()?.isArchived ? { label: 'Unarchive', value: 'unarchive' } : { label: 'Archive', value: 'archive' },
-    { label: 'Delete list', value: 'delete', tone: 'danger' },
-  ]);
+  readonly listActions = computed(() => listActionItems(this.kind(), this.list()?.isArchived ?? false));
 
   readonly editItemTarget = computed(() => this.dialogItem('edit-item'));
   readonly deleteItemTarget = computed(() => this.dialogItem('delete-item'));
@@ -118,6 +127,7 @@ export class ListDetailPageComponent implements OnInit {
   readonly scheduleTarget = computed(() => this.dialogItem('schedule'));
 
   readonly kindLabel = kindLabel;
+  readonly deleteMessage = deleteMessage;
   readonly textMax = ITEM_TEXT_MAX;
 
   ngOnInit(): void {
@@ -167,10 +177,14 @@ export class ListDetailPageComponent implements OnInit {
     // Clear straight away so the next item can be typed while this one saves.
     this.quickAddText.set('');
     this.actionError.set(null);
+    this.statusMessage.set(null);
 
     this.listService.addItem(this.listId(), { text }).subscribe({
       next: (item) => {
         this.upsertItem(item);
+        if (item.reused) {
+          this.statusMessage.set(movedBackMessage(item));
+        }
         this.refreshList();
       },
       error: () => {
@@ -180,6 +194,24 @@ export class ListDetailPageComponent implements OnInit {
         }
       },
     });
+  }
+
+  /** Puts a bought item back on the list from a quick-add suggestion, keeping the add field ready. */
+  pickSuggestion(item: PlannerListItem): void {
+    this.quickAddText.set('');
+    this.host.nativeElement.querySelector<HTMLInputElement>('[data-testid="quick-add"] input')?.focus();
+    this.onCheckedChange(item, false);
+  }
+
+  onTripStarted(items: PlannerListItem[]): void {
+    this.actionError.set(null);
+    this.items.set(sortItems(items));
+    this.refreshList();
+  }
+
+  onDoneCleared(): void {
+    this.items.update((items) => items.filter((i) => !i.isChecked || i.isStaple));
+    this.refreshList();
   }
 
   displayChecked(item: PlannerListItem): boolean {
@@ -195,6 +227,7 @@ export class ListDetailPageComponent implements OnInit {
       return;
     }
     this.actionError.set(null);
+    this.statusMessage.set(null);
     this.setPending(item.id, checked);
     // Render the pending state now, so reverting it later is a real change for the checkbox.
     this.changeDetector.detectChanges();
@@ -228,19 +261,9 @@ export class ListDetailPageComponent implements OnInit {
   }
 
   confirmDeleteItem(item: PlannerListItem): void {
-    this.isDeleting.set(true);
-    this.deleteError.set(null);
-    this.itemService.deleteItem(item.id).subscribe({
-      next: () => {
-        this.isDeleting.set(false);
-        this.dialog.set(null);
-        this.items.update((items) => items.filter((i) => i.id !== item.id));
-        this.refreshList();
-      },
-      error: () => {
-        this.isDeleting.set(false);
-        this.deleteError.set(`Couldn't delete "${item.text}". Please try again.`);
-      },
+    this.runDelete(this.itemService.deleteItem(item.id), item.text, () => {
+      this.items.update((items) => items.filter((i) => i.id !== item.id));
+      this.refreshList();
     });
   }
 
@@ -274,6 +297,12 @@ export class ListDetailPageComponent implements OnInit {
         this.deleteError.set(null);
         this.dialog.set({ type: 'delete-list' });
         break;
+      case 'new-trip':
+        this.groceryTrip()?.startNewTrip();
+        break;
+      case 'clear-done':
+        this.groceryTrip()?.openClearDone();
+        break;
     }
   }
 
@@ -283,34 +312,31 @@ export class ListDetailPageComponent implements OnInit {
   }
 
   confirmDeleteList(list: PlannerList): void {
-    this.isDeleting.set(true);
-    this.deleteError.set(null);
-    this.listService.deleteList(list.id).subscribe({
-      next: () => {
-        this.isDeleting.set(false);
-        this.dialog.set(null);
-        this.backToLists();
-      },
-      error: () => {
-        this.isDeleting.set(false);
-        this.deleteError.set(`Couldn't delete "${list.name}". Please try again.`);
-      },
-    });
+    this.runDelete(this.listService.deleteList(list.id), list.name, () => this.backToLists());
   }
 
   closeDialog(): void {
     this.dialog.set(null);
   }
 
-  deleteListMessage(list: PlannerList): string {
-    return `Delete "${list.name}" and all its items? This cannot be undone.`;
-  }
-
-  deleteItemMessage(item: PlannerListItem): string {
-    return `Delete "${item.text}"?`;
-  }
-
   // --- Helpers -----------------------------------------------------------------------------
+
+  /** Runs a confirmed delete of [name], closing its dialog on success or showing why it failed. */
+  private runDelete(request: Observable<unknown>, name: string, done: () => void): void {
+    this.isDeleting.set(true);
+    this.deleteError.set(null);
+    request.subscribe({
+      next: () => {
+        this.isDeleting.set(false);
+        this.dialog.set(null);
+        done();
+      },
+      error: () => {
+        this.isDeleting.set(false);
+        this.deleteError.set(`Couldn't delete "${name}". Please try again.`);
+      },
+    });
+  }
 
   private saveChecked(item: PlannerListItem, checked: boolean, doneNote?: string | null): void {
     const request = checked
@@ -320,6 +346,9 @@ export class ListDetailPageComponent implements OnInit {
       next: (updated) => {
         this.setPending(item.id, undefined);
         this.upsertItem(updated);
+        if (!checked && this.isGrocery()) {
+          this.statusMessage.set(movedBackMessage(updated));
+        }
         this.refreshList();
       },
       error: () => {
@@ -353,22 +382,11 @@ export class ListDetailPageComponent implements OnInit {
   }
 
   private upsertItem(item: PlannerListItem): void {
-    this.items.update((items) => {
-      const exists = items.some((i) => i.id === item.id);
-      return sortItems(exists ? items.map((i) => (i.id === item.id ? item : i)) : [...items, item]);
-    });
+    this.items.update((items) => upsertSorted(items, item));
   }
 
   private setPending(id: number, checked: boolean | undefined): void {
-    this.pendingChecked.update((current) => {
-      const next = new Map(current);
-      if (checked === undefined) {
-        next.delete(id);
-      } else {
-        next.set(id, checked);
-      }
-      return next;
-    });
+    this.pendingChecked.update((current) => withPending(current, id, checked));
   }
 
   private dialogItem(type: DetailDialog['type']): PlannerListItem | null {

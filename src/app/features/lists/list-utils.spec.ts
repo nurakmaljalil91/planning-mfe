@@ -1,15 +1,23 @@
-import { makeListItem, MOCK_BUCKET_ITEMS, MOCK_WISHLIST_ITEMS } from './lists.mock';
+import { makeListItem, MOCK_BUCKET_ITEMS, MOCK_GROCERY_LIST, MOCK_WISHLIST_ITEMS } from './lists.mock';
 import {
   defaultCurrency,
+  deleteMessage,
   draftFromItem,
   emptyDraft,
   fieldsFromDraft,
   formatMoney,
   formatScheduled,
   formatTargetDate,
+  groupByAisle,
+  listActionItems,
+  movedBackMessage,
   sortItems,
+  suggestBoughtItems,
   toLocalDateString,
+  totalLabels,
+  upsertSorted,
   validateDraft,
+  withPending,
 } from './list-utils';
 
 describe('list utils', () => {
@@ -106,7 +114,7 @@ describe('list utils', () => {
   });
 
   describe('fieldsFromDraft', () => {
-    it('sends only generic fields for grocery items', () => {
+    it('sends generic and grocery fields, and no wishlist fields, for grocery items', () => {
       const draft = {
         ...emptyDraft(),
         text: ' Eggs ',
@@ -114,13 +122,26 @@ describe('list utils', () => {
         unit: 'pcs',
         price: '5',
         url: 'https://x.y',
+        aisle: 'dairy_eggs' as const,
+        isStaple: true,
       };
       expect(fieldsFromDraft('grocery', draft)).toEqual({
         text: 'Eggs',
         note: null,
         quantity: 10,
         unit: 'pcs',
+        aisle: 'dairy_eggs',
+        isStaple: true,
       });
+    });
+
+    it('sends only generic fields for general items', () => {
+      const draft = { ...emptyDraft(), text: 'Passport', aisle: 'other' as const, isStaple: true };
+      expect(fieldsFromDraft('general', draft)).toEqual({ text: 'Passport', note: null, quantity: null, unit: null });
+    });
+
+    it('sends no aisle when none is picked', () => {
+      expect(fieldsFromDraft('grocery', { ...emptyDraft(), text: 'Candles' }).aisle).toBeNull();
     });
 
     it('sends wishlist fields and no quantity', () => {
@@ -177,4 +198,82 @@ describe('list utils', () => {
       jasmine.objectContaining({ category: 'travel', targetDate: '2027-04-01' }),
     );
   });
+
+  describe('groupByAisle', () => {
+    it('groups in store-walk order, puts no aisle under Other and drops empty aisles', () => {
+      const groups = groupByAisle([
+        makeListItem({ id: 1, text: 'Candles' }),
+        makeListItem({ id: 2, text: 'Yogurt', aisle: 'dairy_eggs' }),
+        makeListItem({ id: 3, text: 'Bananas', aisle: 'produce' }),
+        makeListItem({ id: 4, text: 'Spinach', aisle: 'produce' }),
+        makeListItem({ id: 5, text: 'Bin bags', aisle: 'other' }),
+      ]);
+
+      expect(groups.map((g) => g.label)).toEqual(['Produce', 'Dairy & eggs', 'Other']);
+      expect(groups[0].items.map((i) => i.text)).toEqual(['Bananas', 'Spinach']);
+      expect(groups[2].items.map((i) => i.text)).toEqual(['Candles', 'Bin bags']);
+    });
+  });
+
+  describe('suggestBoughtItems', () => {
+    const items = [
+      makeListItem({ id: 1, text: 'Eggs', isChecked: true }),
+      makeListItem({ id: 2, text: 'Egg noodles', isChecked: true }),
+      makeListItem({ id: 3, text: 'Eggplant' }),
+      makeListItem({ id: 4, text: 'Veggie stock', isChecked: true }),
+    ];
+
+    it('suggests checked items containing the text, ignoring case', () => {
+      expect(suggestBoughtItems(items, 'EG').map((i) => i.text)).toEqual(['Eggs', 'Egg noodles', 'Veggie stock']);
+      expect(suggestBoughtItems(items, 'noodles').map((i) => i.text)).toEqual(['Egg noodles']);
+    });
+
+    it('suggests nothing for blank text and never suggests open items', () => {
+      expect(suggestBoughtItems(items, '  ')).toEqual([]);
+      expect(suggestBoughtItems(items, 'plant')).toEqual([]);
+    });
+  });
+
+  describe('list page helpers', () => {
+    it('offers trip actions first on grocery lists only', () => {
+      expect(listActionItems('grocery', false).map((a) => a.value)).toEqual([
+        'new-trip',
+        'clear-done',
+        'edit',
+        'archive',
+        'delete',
+      ]);
+      expect(listActionItems('general', true).map((a) => a.value)).toEqual(['edit', 'unarchive', 'delete']);
+    });
+
+    it('words confirmations and status messages', () => {
+      const item = makeListItem({ text: 'Eggs' });
+      expect(deleteMessage(MOCK_GROCERY_LIST)).toBe(
+        `Delete "${MOCK_GROCERY_LIST.name}" and all its items? This cannot be undone.`,
+      );
+      expect(deleteMessage(item)).toBe('Delete "Eggs"?');
+      expect(movedBackMessage(item)).toBe('"Eggs" was moved back to the list.');
+    });
+
+    it('labels unbought totals', () => {
+      expect(totalLabels(null)).toEqual([]);
+      expect(totalLabels([{ currency: 'MYR', amount: 1000 }])[0].label).toBe(formatMoney(1000, 'MYR'));
+    });
+
+    it('replaces or adds an item in display order', () => {
+      const a = makeListItem({ id: 1, text: 'A', sortOrder: 1 });
+      const b = makeListItem({ id: 2, text: 'B', sortOrder: 2 });
+      expect(upsertSorted([b], a).map((i) => i.id)).toEqual([1, 2]);
+      expect(upsertSorted([a, b], { ...a, text: 'A2' }).map((i) => i.text)).toEqual(['A2', 'B']);
+    });
+
+    it('sets and clears a pending checked state without changing the original', () => {
+      const original = new Map([[1, true]]);
+      const added = withPending(original, 2, false);
+      expect(added.get(2)).toBeFalse();
+      expect(withPending(added, 1, undefined).has(1)).toBeFalse();
+      expect(original.size).toBe(1);
+    });
+  });
 });
+

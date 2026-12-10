@@ -20,6 +20,8 @@ export function makeListItem(overrides: Partial<PlannerListItem> = {}): PlannerL
     targetDate: null,
     doneNote: null,
     scheduledEvent: null,
+    aisle: null,
+    isStaple: false,
     ...overrides,
   };
 }

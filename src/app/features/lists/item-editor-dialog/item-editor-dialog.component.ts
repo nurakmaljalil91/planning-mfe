@@ -9,12 +9,14 @@ import {
   CxsRadioChipOption,
   CxsSelectComponent,
   CxsTextareaComponent,
+  CxsToggleComponent,
 } from 'cerxos-ui';
 
 import { ListKind, PlannerListItem } from '../../../core/models/planner.models';
 import { ListItemService } from '../../../core/services/list-item.service';
 import { ListService } from '../../../core/services/list.service';
 import {
+  AISLE_OPTIONS,
   BUCKET_CATEGORIES,
   DraftErrors,
   draftFromItem,
@@ -42,6 +44,7 @@ import {
     CxsSelectComponent,
     CxsDatepickerComponent,
     CxsRadioChipGroupComponent,
+    CxsToggleComponent,
     CxsButtonComponent,
   ],
   templateUrl: './item-editor-dialog.component.html',
@@ -70,6 +73,7 @@ export class ItemEditorDialogComponent implements OnInit {
   readonly showQuantity = computed(() => usesQuantity(this.kind()));
   readonly isWishlist = computed(() => this.kind() === 'wishlist');
   readonly isBucket = computed(() => this.kind() === 'bucket');
+  readonly isGrocery = computed(() => this.kind() === 'grocery');
 
   readonly priorityOptions: readonly CxsRadioChipOption[] = PRIORITIES.map((p) => ({
     label: p.label,
@@ -77,6 +81,7 @@ export class ItemEditorDialogComponent implements OnInit {
     tone: p.value === 'high' ? 'danger' : p.value === 'medium' ? 'primary' : 'neutral',
   }));
   readonly categories = BUCKET_CATEGORIES;
+  readonly aisles = AISLE_OPTIONS;
 
   ngOnInit(): void {
     const item = this.item();

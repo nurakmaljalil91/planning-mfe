@@ -28,6 +28,9 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2 text-xs text-(--cxs-color-on-surface-muted)">
+      @if (isStaple()) {
+        <cxs-badge data-testid="staple" size="sm" variant="primary">Staple</cxs-badge>
+      }
       @if (priority(); as p) {
         <cxs-badge size="sm" [attr.data-priority]="p.value" [variant]="p.variant">{{ p.label }}</cxs-badge>
       }

@@ -92,6 +92,28 @@
       />
     }
 
+    @if (isGrocery()) {
+      <div class="flex flex-col gap-3" data-testid="grocery-fields">
+        <cxs-select
+          label="Aisle"
+          name="aisle"
+          placeholder="No aisle"
+          [ngModel]="draft().aisle"
+          (ngModelChange)="update('aisle', $event)"
+        >
+          @for (aisle of aisles; track aisle.value) {
+            <option [value]="aisle.value">{{ aisle.label }}</option>
+          }
+        </cxs-select>
+        <cxs-toggle
+          data-testid="staple-toggle"
+          label="Staple: comes back on every new trip"
+          [checked]="draft().isStaple"
+          (checkedChange)="update('isStaple', $event)"
+        />
+      </div>
+    }
+
     @if (isBucket()) {
       <div class="grid grid-cols-2 gap-3" data-testid="bucket-fields">
         <cxs-select
