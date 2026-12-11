@@ -23,6 +23,7 @@ import {
   CxsBadgeComponent,
   CxsButtonComponent,
   CxsInputComponent,
+  CxsRadioChipGroupComponent,
 } from 'cerxos-ui';
 
 import { PlannerList, PlannerListItem } from '../../../core/models/planner.models';
@@ -33,7 +34,9 @@ import { GroceryTripComponent } from '../grocery-trip/grocery-trip.component';
 import { DoneNoteDialogComponent } from '../done-note-dialog/done-note-dialog.component';
 import { ItemEditorDialogComponent } from '../item-editor-dialog/item-editor-dialog.component';
 import { ListFormDialogComponent } from '../list-form-dialog/list-form-dialog.component';
+import { ListItemCardComponent } from '../list-item-card/list-item-card.component';
 import { ListItemRowComponent } from '../list-item-row/list-item-row.component';
+import { ListViewPreference } from '../list-view';
 import {
   defaultCurrency,
   deleteMessage,
@@ -50,15 +53,7 @@ import {
   withPending,
 } from '../list-utils';
 import { ScheduleDialogComponent } from '../schedule-dialog/schedule-dialog.component';
-
-type DetailDialog =
-  | { type: 'edit-list' }
-  | { type: 'delete-list' }
-  | { type: 'add-item' }
-  | { type: 'edit-item'; item: PlannerListItem }
-  | { type: 'delete-item'; item: PlannerListItem }
-  | { type: 'done-note'; item: PlannerListItem }
-  | { type: 'schedule'; item: PlannerListItem };
+import { DetailDialog } from './detail-dialog';
 
 /** One list: quick-add, open items, the Done (or Bought) section and kind-specific details. */
 @Component({
@@ -73,7 +68,9 @@ type DetailDialog =
     CxsBadgeComponent,
     CxsButtonComponent,
     CxsInputComponent,
+    CxsRadioChipGroupComponent,
     ListItemRowComponent,
+    ListItemCardComponent,
     ListFormDialogComponent,
     ConfirmDialogComponent,
     GroceryTripComponent,
@@ -108,6 +105,8 @@ export class ListDetailPageComponent implements OnInit {
   readonly deleteError = signal<string | null>(null);
   /** Checked state shown while a check or uncheck is saving or waiting for a done note. */
   readonly pendingChecked = signal<ReadonlyMap<number, boolean>>(new Map());
+  /** List or grid for wishlists and bucket lists; remembered per list in this browser. */
+  readonly viewPreference = new ListViewPreference(() => this.kind());
 
   readonly kind = computed(() => this.list()?.kind ?? 'general');
   readonly openItems = computed(() => this.items().filter((i) => !i.isChecked));
@@ -133,6 +132,7 @@ export class ListDetailPageComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.listId.set(Number(params.get('id')));
+      this.viewPreference.restore(this.listId());
       this.load();
     });
   }

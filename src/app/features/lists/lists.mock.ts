@@ -15,6 +15,8 @@ export function makeListItem(overrides: Partial<PlannerListItem> = {}): PlannerL
     price: null,
     currency: null,
     url: null,
+    imageFileId: null,
+    imageUrl: null,
     priority: null,
     category: null,
     targetDate: null,

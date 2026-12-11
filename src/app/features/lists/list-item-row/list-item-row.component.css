@@ -20,3 +20,17 @@
 .item-check {
   padding-top: 0.125rem;
 }
+
+.item-thumb {
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: var(--cxs-radius-sm);
+  border: 1px solid var(--cxs-color-border);
+  background: var(--cxs-color-surface-hover);
+}
+
+.item-row--checked .item-thumb {
+  opacity: 0.6;
+}

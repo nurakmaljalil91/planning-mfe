@@ -11,6 +11,7 @@ import {
   PlannerListItemFields,
 } from '../../core/models/planner.models';
 import { CxsActionMenuItem } from 'cerxos-ui';
+import { usesImage } from './list-images';
 
 const LOCALE = 'en-US';
 
@@ -188,6 +189,10 @@ export type ItemDraft = {
   targetDate: string;
   aisle: GroceryAisle | '';
   isStaple: boolean;
+  /** FileService id of the picture; wishlist and bucket items only. */
+  imageFileId: number | null;
+  /** Public URL of the picture, for the preview. */
+  imageUrl: string | null;
 };
 
 export function emptyDraft(currency = FALLBACK_CURRENCY): ItemDraft {
@@ -204,6 +209,8 @@ export function emptyDraft(currency = FALLBACK_CURRENCY): ItemDraft {
     targetDate: '',
     aisle: '',
     isStaple: false,
+    imageFileId: null,
+    imageUrl: null,
   };
 }
 
@@ -224,6 +231,8 @@ export function draftFromItem(
     targetDate: item.targetDate ?? '',
     aisle: item.aisle ?? '',
     isStaple: item.isStaple,
+    imageFileId: item.imageFileId ?? null,
+    imageUrl: item.imageUrl ?? null,
   };
 }
 
@@ -316,6 +325,11 @@ export function fieldsFromDraft(kind: ListKind, draft: ItemDraft): PlannerListIt
   if (kind === 'grocery') {
     fields.aisle = draft.aisle || null;
     fields.isStaple = draft.isStaple;
+  }
+
+  // The update replaces the item, so the current picture is always sent back to keep it.
+  if (usesImage(kind)) {
+    fields.imageFileId = draft.imageFileId;
   }
 
   return fields;

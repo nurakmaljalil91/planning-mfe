@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.item-card__media {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--cxs-radius-md);
+  background: var(--cxs-color-surface-hover);
+}
+
+.item-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.item-card__placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--cxs-color-on-surface-muted);
+  background: var(--cxs-color-surface-hover);
+}
+
+.item-card__placeholder[data-tone='high'] {
+  color: var(--cxs-color-danger);
+}
+
+.item-card__placeholder[data-tone='medium'],
+.item-card__placeholder[data-tone='travel'],
+.item-card__placeholder[data-tone='adventure'] {
+  color: var(--cxs-color-primary);
+}

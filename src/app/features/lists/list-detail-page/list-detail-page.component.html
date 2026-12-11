@@ -55,6 +55,19 @@
       </div>
     }
 
+    @if (viewPreference.offersGrid()) {
+      <div class="flex justify-end" data-testid="view-toggle">
+        <cxs-radio-chip-group
+          label="View"
+          name="view"
+          size="sm"
+          [ngModel]="viewPreference.view()"
+          [options]="viewPreference.options"
+          (ngModelChange)="viewPreference.choose(listId(), $event)"
+        />
+      </div>
+    }
+
     @if (isGrocery()) {
       <app-grocery-trip
         [items]="items()"
@@ -138,6 +151,23 @@
           </section>
         }
       </div>
+    } @else if (viewPreference.showGrid()) {
+      <ul aria-label="Open items" class="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="open-items" data-view="grid">
+        @for (item of openItems(); track item.id) {
+          <li>
+            <app-list-item-card
+              [busy]="isBusy(item)"
+              [checked]="displayChecked(item)"
+              [item]="item"
+              [kind]="list.kind"
+              (checkedChange)="onCheckedChange(item, $event)"
+              (delete)="openItemDialog('delete-item', item)"
+              (edit)="openItemDialog('edit-item', item)"
+              (schedule)="openItemDialog('schedule', item)"
+            />
+          </li>
+        }
+      </ul>
     } @else {
       <ul aria-label="Open items" class="flex flex-col gap-2" data-testid="open-items">
         @for (item of openItems(); track item.id) {

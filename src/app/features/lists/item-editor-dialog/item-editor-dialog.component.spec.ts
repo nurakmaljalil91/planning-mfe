@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
-import { ListKind, PlannerListItem } from '../../../core/models/planner.models';
+import { ListKind, PlannerListItem, UploadedFile } from '../../../core/models/planner.models';
+import { FileUploadService } from '../../../core/services/file-upload.service';
 import { ListItemService } from '../../../core/services/list-item.service';
 import { ListService } from '../../../core/services/list.service';
 import { makeListItem, MOCK_BUCKET_ITEMS, MOCK_GROCERY_ITEMS, MOCK_WISHLIST_ITEMS } from '../lists.mock';
@@ -12,6 +13,7 @@ describe('ItemEditorDialogComponent', () => {
   let component: ItemEditorDialogComponent;
   let listService: jasmine.SpyObj<ListService>;
   let itemService: jasmine.SpyObj<ListItemService>;
+  let fileService: jasmine.SpyObj<FileUploadService>;
 
   const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const labels = (): string[] =>
@@ -20,11 +22,14 @@ describe('ItemEditorDialogComponent', () => {
   async function setup(kind: ListKind, item: PlannerListItem | null, currency = 'MYR'): Promise<void> {
     listService = jasmine.createSpyObj('ListService', ['addItem']);
     itemService = jasmine.createSpyObj('ListItemService', ['updateItem']);
+    fileService = jasmine.createSpyObj('FileUploadService', ['upload', 'discard']);
+    fileService.discard.and.returnValue(of(undefined));
     await TestBed.configureTestingModule({
       imports: [ItemEditorDialogComponent],
       providers: [
         { provide: ListService, useValue: listService },
         { provide: ListItemService, useValue: itemService },
+        { provide: FileUploadService, useValue: fileService },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(ItemEditorDialogComponent);
@@ -118,6 +123,7 @@ describe('ItemEditorDialogComponent', () => {
       currency: 'MYR',
       url: null,
       priority: 'high',
+      imageFileId: null,
     });
   });
 
@@ -165,5 +171,125 @@ describe('ItemEditorDialogComponent', () => {
     expect(saved).not.toHaveBeenCalled();
     expect(component.draft().unit).toBe('dozen');
     expect(host().textContent).toContain("Couldn't save the item.");
+  });
+
+  describe('picture', () => {
+    const upload = (id: number): UploadedFile => ({
+      id,
+      url: `https://cerxos.test/media/images/${id}.png`,
+      key: `images/${id}.png`,
+      originalFileName: `${id}.png`,
+      contentType: 'image/png',
+      sizeBytes: 3,
+    });
+    const png = (): File => new File(['png'], 'desk.png', { type: 'image/png' });
+    const withImage = (item: PlannerListItem): PlannerListItem => ({
+      ...item,
+      imageFileId: 7,
+      imageUrl: 'https://cerxos.test/media/images/7.png',
+    });
+
+    it('offers a picture for wishlist and bucket items only', async () => {
+      const field = (): Element | null => host().querySelector('[data-testid="image-field"]');
+      await setup('wishlist', null);
+      expect(field()?.textContent).toContain('Picture');
+      TestBed.resetTestingModule();
+      await setup('bucket', null);
+      expect(field()?.textContent).toContain('Picture');
+      TestBed.resetTestingModule();
+      await setup('grocery', MOCK_GROCERY_ITEMS[0]);
+      expect(host().querySelector('[data-testid="image-field"]')).toBeNull();
+      TestBed.resetTestingModule();
+      await setup('general', null);
+      expect(host().querySelector('[data-testid="image-field"]')).toBeNull();
+    });
+
+    it('uploads a chosen picture and saves its id with a new item', async () => {
+      await setup('wishlist', null);
+      fileService.upload.and.returnValue(of(upload(21)));
+      listService.addItem.and.returnValue(of({ ...MOCK_WISHLIST_ITEMS[1], imageFileId: 21 }));
+      component.update('text', 'Standing Desk');
+
+      component.onImageChosen(png());
+      component.save();
+
+      expect(fileService.upload).toHaveBeenCalled();
+      expect(component.draft().imageUrl).toBe('https://cerxos.test/media/images/21.png');
+      expect(listService.addItem).toHaveBeenCalledWith(3, jasmine.objectContaining({ imageFileId: 21 }));
+      expect(fileService.discard).not.toHaveBeenCalled();
+    });
+
+    it('keeps the picture when only the text is edited', async () => {
+      await setup('bucket', withImage(MOCK_BUCKET_ITEMS[0]));
+      itemService.updateItem.and.returnValue(of(withImage(MOCK_BUCKET_ITEMS[0])));
+      component.update('text', 'See Mount Fuji in spring');
+
+      component.save();
+
+      expect(itemService.updateItem).toHaveBeenCalledWith(41, jasmine.objectContaining({
+        text: 'See Mount Fuji in spring',
+        imageFileId: 7,
+      }));
+    });
+
+    it('sends no picture after it is removed, leaving the saved file to PlannerService', async () => {
+      await setup('wishlist', withImage(MOCK_WISHLIST_ITEMS[0]));
+      itemService.updateItem.and.returnValue(of(MOCK_WISHLIST_ITEMS[0]));
+
+      component.onImageCleared();
+      component.save();
+
+      expect(itemService.updateItem).toHaveBeenCalledWith(31, jasmine.objectContaining({ imageFileId: null }));
+      expect(fileService.discard).not.toHaveBeenCalled();
+    });
+
+    it('deletes an upload replaced before saving', async () => {
+      await setup('wishlist', null);
+      fileService.upload.and.returnValues(of(upload(21)), of(upload(22)));
+
+      component.onImageChosen(png());
+      component.onImageChosen(png());
+
+      expect(fileService.discard).toHaveBeenCalledOnceWith(21);
+      expect(component.draft().imageFileId).toBe(22);
+    });
+
+    it('deletes unsaved uploads on cancel', async () => {
+      await setup('bucket', withImage(MOCK_BUCKET_ITEMS[0]));
+      fileService.upload.and.returnValue(of(upload(21)));
+      const dismissed = jasmine.createSpy('dismissed');
+      component.dismissed.subscribe(dismissed);
+
+      component.onImageChosen(png());
+      component.dismiss();
+
+      expect(fileService.discard).toHaveBeenCalledOnceWith(21);
+      expect(dismissed).toHaveBeenCalled();
+    });
+
+    it('shows an upload error, stays open and keeps the other fields', async () => {
+      await setup('wishlist', withImage(MOCK_WISHLIST_ITEMS[0]));
+      fileService.upload.and.returnValue(throwError(() => new Error('boom')));
+      const dismissed = jasmine.createSpy('dismissed');
+      component.dismissed.subscribe(dismissed);
+      component.update('price', '3899');
+
+      component.onImageChosen(png());
+      fixture.detectChanges();
+
+      expect(host().textContent).toContain("Couldn't upload the picture.");
+      expect(component.draft().imageFileId).toBe(7);
+      expect(component.draft().price).toBe('3899');
+      expect(dismissed).not.toHaveBeenCalled();
+    });
+
+    it('does not save while a picture is uploading', async () => {
+      await setup('wishlist', MOCK_WISHLIST_ITEMS[0]);
+      component.isUploading.set(true);
+
+      component.save();
+
+      expect(itemService.updateItem).not.toHaveBeenCalled();
+    });
   });
 });

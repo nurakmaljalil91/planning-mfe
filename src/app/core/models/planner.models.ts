@@ -234,6 +234,10 @@ export type PlannerListItem = {
   price: number | null;
   currency: string | null;
   url: string | null;
+  /** FileService id of the item's picture; wishlist and bucket items only. */
+  imageFileId: number | null;
+  /** Public URL of the item's picture. */
+  imageUrl: string | null;
   priority: ListItemPriority | null;
   category: BucketCategory | null;
   /** Calendar date as `YYYY-MM-DD`. */
@@ -278,6 +282,21 @@ export type PlannerListItemFields = {
   targetDate?: string | null;
   aisle?: GroceryAisle | null;
   isStaple?: boolean;
+  /**
+   * FileService id of an uploaded picture, wishlist and bucket items only. Send the current id back
+   * to keep the picture: leaving it out removes it, and PlannerService then deletes the file.
+   */
+  imageFileId?: number | null;
+}
+
+/** A file stored by FileService, as returned by its upload endpoint. */
+export type UploadedFile = {
+  id: number;
+  url: string;
+  key: string;
+  originalFileName: string;
+  contentType: string;
+  sizeBytes: number;
 }
 
 export type ScheduleListItemDto = {

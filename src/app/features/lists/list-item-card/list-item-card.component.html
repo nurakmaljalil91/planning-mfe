@@ -1,0 +1,68 @@
+<cxs-card size="sm" [ariaLabel]="item().text">
+  <div class="item-card" [attr.data-item-id]="item().id">
+    <div class="item-card__media">
+      @if (item().imageUrl; as src) {
+        <img
+          class="item-card__image"
+          data-testid="card-image"
+          decoding="async"
+          loading="lazy"
+          [alt]="item().text"
+          [src]="src"
+        />
+      } @else {
+        <div
+          aria-hidden="true"
+          class="item-card__placeholder"
+          data-testid="card-placeholder"
+          [attr.data-tone]="placeholder().tone"
+        >
+          {{ placeholder().initial }}
+        </div>
+      }
+    </div>
+
+    <div class="flex items-start gap-2">
+      <div class="pt-0.5">
+        <cxs-checkbox
+          size="sm"
+          [ariaLabel]="item().text"
+          [checked]="checked()"
+          [disabled]="busy()"
+          (valueChange)="checkedChange.emit($event)"
+        />
+      </div>
+      <button
+        class="item-card__text min-w-0 flex-1 cursor-pointer rounded-(--cxs-radius-sm) text-left text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-(--cxs-color-focus)"
+        type="button"
+        [attr.aria-label]="'Edit ' + item().text"
+        (click)="edit.emit()"
+      >
+        {{ item().text }}
+      </button>
+      <cxs-action-menu
+        align="end"
+        [ariaLabel]="'Actions for ' + item().text"
+        [disabled]="busy()"
+        [items]="actions()"
+        [menuLabel]="item().text"
+        (itemSelected)="onAction($event)"
+      />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs text-(--cxs-color-on-surface-muted)">
+      @if (priceLabel(); as price) {
+        <span class="text-sm font-semibold tabular-nums text-(--cxs-color-on-surface)" data-testid="price">{{ price }}</span>
+      }
+      @if (priority(); as p) {
+        <cxs-badge size="sm" [attr.data-priority]="p.value" [variant]="p.variant">{{ p.label }}</cxs-badge>
+      }
+      @if (categoryLabel(); as category) {
+        <cxs-badge data-testid="category" size="sm" variant="neutral">{{ category }}</cxs-badge>
+      }
+      @if (targetLabel(); as target) {
+        <span data-testid="target-date">{{ target }}</span>
+      }
+    </div>
+  </div>
+</cxs-card>

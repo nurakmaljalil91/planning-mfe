@@ -20,6 +20,7 @@ import {
   toLocalDateString,
   usesQuantity,
 } from '../list-utils';
+import { usesImage } from '../list-images';
 
 const ROW_ACTIONS: CxsActionMenuItem[] = [
   { label: 'Edit', value: 'edit' },
@@ -78,6 +79,9 @@ export class ListItemRowComponent {
     const label = PRIORITIES.find((p) => p.value === value)?.label ?? value;
     return { label: `${label} priority`, variant: PRIORITY_VARIANT[value] ?? 'neutral', value };
   });
+
+  /** The picture of a wishlist or bucket item, or null. */
+  readonly imageUrl = computed(() => (usesImage(this.kind()) ? this.item().imageUrl : null));
 
   readonly isStaple = computed(() => this.kind() === 'grocery' && this.item().isStaple);
 

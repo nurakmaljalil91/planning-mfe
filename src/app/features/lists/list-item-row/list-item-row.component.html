@@ -9,6 +9,17 @@
     />
   </div>
 
+  @if (imageUrl(); as src) {
+    <img
+      class="item-thumb"
+      data-testid="item-thumbnail"
+      decoding="async"
+      loading="lazy"
+      [alt]="item().text"
+      [src]="src"
+    />
+  }
+
   <div class="flex min-w-0 flex-1 flex-col gap-1">
     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <button

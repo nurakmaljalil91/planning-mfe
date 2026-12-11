@@ -159,6 +159,7 @@ describe('list utils', () => {
         currency: 'MYR',
         url: 'https://shop.example',
         priority: 'high',
+        imageFileId: null,
       });
     });
 
@@ -181,6 +182,7 @@ describe('list utils', () => {
         note: null,
         category: 'travel',
         targetDate: '2027-04-01',
+        imageFileId: null,
       });
     });
   });

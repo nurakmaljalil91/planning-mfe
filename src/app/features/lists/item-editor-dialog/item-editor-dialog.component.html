@@ -2,7 +2,7 @@
   size="md"
   [open]="true"
   [title]="isEdit() ? 'Edit item' : 'Add item'"
-  (openChange)="!$event && dismissed.emit()"
+  (openChange)="!$event && dismiss()"
 >
   <form class="flex flex-col gap-4" novalidate (ngSubmit)="save()">
     <cxs-input
@@ -136,6 +136,30 @@
       </div>
     }
 
+    @if (showImage()) {
+      <div class="flex flex-col gap-1" data-testid="image-field">
+        <cxs-file-input
+          chooseLabel="Choose picture"
+          emptyText="No picture"
+          label="Picture"
+          sizeErrorMessage="The picture must be 5 MB or smaller."
+          typeErrorMessage="Choose a JPG, PNG, GIF or WebP picture."
+          [accept]="imageAccept"
+          [disabled]="isUploading() || isSaving()"
+          [maxSizeBytes]="maxImageBytes"
+          [previewUrl]="draft().imageUrl"
+          (cleared)="onImageCleared()"
+          (fileChange)="onImageChosen($event)"
+        />
+        @if (isUploading()) {
+          <p aria-live="polite" class="text-xs text-(--cxs-color-on-surface-muted)">Uploading picture…</p>
+        }
+        @if (imageError()) {
+          <p class="text-xs text-(--cxs-color-danger)" role="alert">{{ imageError() }}</p>
+        }
+      </div>
+    }
+
     <cxs-textarea
       label="Note"
       name="note"
@@ -152,8 +176,8 @@
   </form>
 
   <div class="flex justify-end gap-2" cxsDialogActions>
-    <cxs-button variant="ghost" (click)="dismissed.emit()">Cancel</cxs-button>
-    <cxs-button variant="primary" [disabled]="isSaving()" (click)="save()">
+    <cxs-button variant="ghost" (click)="dismiss()">Cancel</cxs-button>
+    <cxs-button variant="primary" [disabled]="isSaving() || isUploading()" (click)="save()">
       {{ isSaving() ? 'Saving…' : isEdit() ? 'Save' : 'Add item' }}
     </cxs-button>
   </div>
