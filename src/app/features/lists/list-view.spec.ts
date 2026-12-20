@@ -1,10 +1,14 @@
 import { readListView, saveListView } from './list-view';
 
 describe('list view storage', () => {
-  beforeEach(() => {
+  const forget = (): void => {
     localStorage.removeItem('cxs.lists.view.3');
     localStorage.removeItem('cxs.lists.view.4');
-  });
+  };
+
+  beforeEach(forget);
+  // Other specs use these list ids, so leave no stored view behind.
+  afterEach(forget);
 
   it('defaults to list view', () => {
     expect(readListView(3)).toBe('list');

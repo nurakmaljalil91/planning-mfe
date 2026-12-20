@@ -45,6 +45,31 @@ describe('ListService', () => {
     req.flush(ok([]));
   });
 
+  it("lists a friend's shared wishlists", () => {
+    let result: unknown;
+    service.getSharedLists('friend-1').subscribe((lists) => (result = lists));
+
+    const req = http.expectOne((r) => r.url === `${BASE_URL}/shared`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('ownerId')).toBe('friend-1');
+    req.flush(ok([MOCK_WISHLIST]));
+
+    expect(result).toEqual([MOCK_WISHLIST]);
+  });
+
+  it('shares a wishlist with friends and makes it private again', () => {
+    service.setVisibility(7, 'friends').subscribe();
+    let req = http.expectOne(`${BASE_URL}/7`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ visibility: 'friends' });
+    req.flush(ok({ ...MOCK_WISHLIST, visibility: 'friends' }));
+
+    service.setVisibility(7, 'private').subscribe();
+    req = http.expectOne(`${BASE_URL}/7`);
+    expect(req.request.body).toEqual({ visibility: 'private' });
+    req.flush(ok(MOCK_WISHLIST));
+  });
+
   it('gets one list', () => {
     let result: unknown;
     service.getList(3).subscribe((list) => (result = list));

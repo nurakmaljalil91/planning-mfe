@@ -1,13 +1,15 @@
 <div class="item-row" [attr.data-item-id]="item().id" [class.item-row--checked]="item().isChecked">
-  <div class="item-check">
-    <cxs-checkbox
-      size="sm"
-      [ariaLabel]="item().text"
-      [checked]="checked()"
-      [disabled]="busy()"
-      (valueChange)="checkedChange.emit($event)"
-    />
-  </div>
+  @if (!readonly()) {
+    <div class="item-check">
+      <cxs-checkbox
+        size="sm"
+        [ariaLabel]="item().text"
+        [checked]="checked()"
+        [disabled]="busy()"
+        (valueChange)="checkedChange.emit($event)"
+      />
+    </div>
+  }
 
   @if (imageUrl(); as src) {
     <img
@@ -22,14 +24,18 @@
 
   <div class="flex min-w-0 flex-1 flex-col gap-1">
     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <button
-        class="item-text cursor-pointer text-left text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-(--cxs-color-focus) rounded-(--cxs-radius-sm)"
-        type="button"
-        [attr.aria-label]="'Edit ' + item().text"
-        (click)="edit.emit()"
-      >
-        {{ item().text }}
-      </button>
+      @if (readonly()) {
+        <span class="item-text text-sm font-medium" data-testid="item-text">{{ item().text }}</span>
+      } @else {
+        <button
+          class="item-text cursor-pointer text-left text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-(--cxs-color-focus) rounded-(--cxs-radius-sm)"
+          type="button"
+          [attr.aria-label]="'Edit ' + item().text"
+          (click)="edit.emit()"
+        >
+          {{ item().text }}
+        </button>
+      }
       @if (quantityLabel(); as quantity) {
         <span class="text-sm text-(--cxs-color-on-surface-muted)" data-testid="quantity">{{ quantity }}</span>
       }
@@ -85,7 +91,7 @@
     }
   </div>
 
-  @if (canSchedule()) {
+  @if (canSchedule() && !readonly()) {
     <cxs-button
       size="sm"
       variant="outline"
@@ -97,12 +103,14 @@
     </cxs-button>
   }
 
-  <cxs-action-menu
-    align="end"
-    [ariaLabel]="'Actions for ' + item().text"
-    [disabled]="busy()"
-    [items]="actions"
-    [menuLabel]="item().text"
-    (itemSelected)="onAction($event)"
-  />
+  @if (!readonly()) {
+    <cxs-action-menu
+      align="end"
+      [ariaLabel]="'Actions for ' + item().text"
+      [disabled]="busy()"
+      [items]="actions"
+      [menuLabel]="item().text"
+      (itemSelected)="onAction($event)"
+    />
+  }
 </div>

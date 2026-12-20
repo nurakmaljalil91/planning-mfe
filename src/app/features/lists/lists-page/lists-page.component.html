@@ -55,6 +55,10 @@
             <a class="flex min-w-0 flex-1 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--cxs-color-focus) rounded-(--cxs-radius-sm)" [routerLink]="[list.id]">
               <span class="truncate font-medium" data-testid="list-name">{{ list.name }}</span>
               <cxs-badge size="sm" variant="neutral" [attr.data-kind]="list.kind">{{ kindLabel(list.kind) }}</cxs-badge>
+              @if (list.kind === 'wishlist' && list.visibility === 'friends') {
+                <cxs-badge data-testid="shared-badge" size="sm" title="Shared with friends" variant="primary">Shared</cxs-badge>
+                <span class="sr-only">with friends</span>
+              }
             </a>
             <span
               class="text-sm tabular-nums text-(--cxs-color-on-surface-muted)"

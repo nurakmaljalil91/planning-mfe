@@ -48,6 +48,8 @@ export class ListItemRowComponent {
   /** Checked state to show; differs from `item.isChecked` while a change is saving or prompting. */
   readonly checked = input(false);
   readonly busy = input(false);
+  /** Shows the item without a checkbox, editor or actions, as on a friend's shared wishlist. */
+  readonly readonly = input(false);
 
   readonly checkedChange = output<boolean>();
   readonly edit = output<void>();

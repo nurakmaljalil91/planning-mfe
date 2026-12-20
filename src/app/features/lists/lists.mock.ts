@@ -34,6 +34,8 @@ export function makeList(overrides: Partial<PlannerList> = {}): PlannerList {
     id: 1,
     name: 'List',
     kind: 'general',
+    visibility: 'private',
+    ownerId: 'owner-1',
     sortOrder: 0,
     isArchived: false,
     openCount: 0,

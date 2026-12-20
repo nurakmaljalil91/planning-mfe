@@ -208,10 +208,17 @@ export type ScheduledEvent = {
   isAllDay: boolean;
 }
 
+/** Who can see a list: only its owner, or also the owner's friends (wishlists only). */
+export type ListVisibility = 'private' | 'friends';
+
 export type PlannerList = {
   id: number;
   name: string;
   kind: ListKind;
+  /** Wishlists can be shared with friends; every other list is private. */
+  visibility: ListVisibility;
+  /** The user who owns the list; differs from the signed-in user on a friend's shared wishlist. */
+  ownerId: string;
   sortOrder: number;
   isArchived: boolean;
   openCount: number;
@@ -255,6 +262,7 @@ export type PlannerListItem = {
 export type CreatePlannerListDto = {
   name: string;
   kind: ListKind;
+  visibility?: ListVisibility;
 }
 
 /** Partial list update; omitted fields are left unchanged. */
@@ -263,6 +271,8 @@ export type UpdatePlannerListDto = {
   kind?: ListKind;
   sortOrder?: number;
   isArchived?: boolean;
+  /** Only wishlists can be `friends`; changing a list to another kind makes it private. */
+  visibility?: ListVisibility;
 }
 
 /**

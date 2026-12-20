@@ -9,3 +9,8 @@ export type DetailDialog =
   | { type: 'delete-item'; item: PlannerListItem }
   | { type: 'done-note'; item: PlannerListItem }
   | { type: 'schedule'; item: PlannerListItem };
+
+/** The item the open dialog acts on, when that dialog is of the given type. */
+export function dialogItem(dialog: DetailDialog | null, type: DetailDialog['type']): PlannerListItem | null {
+  return dialog && dialog.type === type && 'item' in dialog ? dialog.item : null;
+}

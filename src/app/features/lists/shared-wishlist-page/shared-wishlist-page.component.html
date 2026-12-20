@@ -1,0 +1,81 @@
+<section class="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 text-(--cxs-color-on-surface)">
+  <a class="w-fit text-sm text-(--cxs-color-on-surface-muted) hover:text-(--cxs-color-primary)" routerLink="/friends">
+    ← Friends
+  </a>
+
+  @if (isLoading()) {
+    <div aria-busy="true" class="flex flex-col gap-3">
+      <div class="h-8 w-1/3 animate-pulse rounded-(--cxs-radius-md) bg-(--cxs-color-surface-hover)"></div>
+      @for (_ of [1, 2, 3]; track $index) {
+        <div class="h-12 animate-pulse rounded-(--cxs-radius-md) bg-(--cxs-color-surface-hover)"></div>
+      }
+    </div>
+  } @else if (unavailable()) {
+    <div class="flex flex-col items-start gap-3" data-testid="wishlist-unavailable" role="alert">
+      <h1 class="text-xl font-semibold">This wishlist is not available</h1>
+      <p class="text-sm text-(--cxs-color-on-surface-muted)">
+        It may no longer be shared with you, you may no longer be friends, or it was deleted.
+      </p>
+      <a class="text-sm text-(--cxs-color-primary) underline" data-testid="back-to-friends" routerLink="/friends"
+        >Back to Friends</a
+      >
+    </div>
+  } @else if (loadError()) {
+    <div class="flex flex-col items-start gap-3" role="alert">
+      <p class="text-sm text-(--cxs-color-danger)">{{ loadError() }}</p>
+      <cxs-button size="sm" variant="outline" (click)="load()">Retry</cxs-button>
+    </div>
+  } @else if (list(); as list) {
+    <header class="flex flex-col gap-2 border-b border-(--cxs-color-border) pb-4">
+      <p class="text-sm text-(--cxs-color-on-surface-muted)" data-testid="wishlist-owner">{{ title() }}</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="truncate text-2xl font-semibold" data-testid="list-title">{{ list.name }}</h1>
+        <cxs-badge size="sm" variant="neutral">View only</cxs-badge>
+      </div>
+      <p class="text-sm text-(--cxs-color-on-surface-muted)">{{ list.openCount }} to buy of {{ list.totalCount }}</p>
+    </header>
+
+    @if (totals().length > 0) {
+      <div
+        class="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-(--cxs-radius-md) bg-(--cxs-color-surface-hover) px-4 py-3"
+        data-testid="unbought-totals"
+      >
+        <span class="text-sm text-(--cxs-color-on-surface-muted)">Still to buy</span>
+        @for (total of totals(); track total.currency) {
+          <span class="text-lg font-semibold tabular-nums" [attr.data-currency]="total.currency">{{ total.label }}</span>
+        }
+      </div>
+    }
+
+    @if (openItems().length > 0) {
+      <ul aria-label="Still to buy" class="flex flex-col" data-testid="open-items">
+        @for (item of openItems(); track item.id) {
+          <li>
+            <app-list-item-row kind="wishlist" [checked]="false" [item]="item" [readonly]="true" />
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="text-sm text-(--cxs-color-on-surface-muted)" data-testid="nothing-to-buy">Nothing left to buy here.</p>
+    }
+
+    @if (boughtItems().length > 0) {
+      <cxs-accordion data-testid="bought-section">
+        <cxs-accordion-item
+          size="sm"
+          [expanded]="boughtExpanded()"
+          [title]="'Bought (' + boughtItems().length + ')'"
+          (expandedChange)="boughtExpanded.set($event)"
+        >
+          <ul class="flex flex-col">
+            @for (item of boughtItems(); track item.id) {
+              <li>
+                <app-list-item-row kind="wishlist" [checked]="true" [item]="item" [readonly]="true" />
+              </li>
+            }
+          </ul>
+        </cxs-accordion-item>
+      </cxs-accordion>
+    }
+  }
+</section>

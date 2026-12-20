@@ -29,6 +29,7 @@ import {
 import { PlannerList, PlannerListItem } from '../../../core/models/planner.models';
 import { ListItemService } from '../../../core/services/list-item.service';
 import { ListService } from '../../../core/services/list.service';
+import { isOthersList } from '../../../core/utils/current-user';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { GroceryTripComponent } from '../grocery-trip/grocery-trip.component';
 import { DoneNoteDialogComponent } from '../done-note-dialog/done-note-dialog.component';
@@ -53,7 +54,8 @@ import {
   withPending,
 } from '../list-utils';
 import { ScheduleDialogComponent } from '../schedule-dialog/schedule-dialog.component';
-import { DetailDialog } from './detail-dialog';
+import { ShareControlComponent } from '../share-control/share-control.component';
+import { DetailDialog, dialogItem } from './detail-dialog';
 
 /** One list: quick-add, open items, the Done (or Bought) section and kind-specific details. */
 @Component({
@@ -69,6 +71,7 @@ import { DetailDialog } from './detail-dialog';
     CxsButtonComponent,
     CxsInputComponent,
     CxsRadioChipGroupComponent,
+    ShareControlComponent,
     ListItemRowComponent,
     ListItemCardComponent,
     ListFormDialogComponent,
@@ -120,10 +123,10 @@ export class ListDetailPageComponent implements OnInit {
   readonly currency = computed(() => defaultCurrency(this.items(), this.list()?.unboughtTotals));
   readonly listActions = computed(() => listActionItems(this.kind(), this.list()?.isArchived ?? false));
 
-  readonly editItemTarget = computed(() => this.dialogItem('edit-item'));
-  readonly deleteItemTarget = computed(() => this.dialogItem('delete-item'));
-  readonly doneNoteTarget = computed(() => this.dialogItem('done-note'));
-  readonly scheduleTarget = computed(() => this.dialogItem('schedule'));
+  readonly editItemTarget = computed(() => dialogItem(this.dialog(), 'edit-item'));
+  readonly deleteItemTarget = computed(() => dialogItem(this.dialog(), 'delete-item'));
+  readonly doneNoteTarget = computed(() => dialogItem(this.dialog(), 'done-note'));
+  readonly scheduleTarget = computed(() => dialogItem(this.dialog(), 'schedule'));
 
   readonly kindLabel = kindLabel;
   readonly deleteMessage = deleteMessage;
@@ -152,6 +155,9 @@ export class ListDetailPageComponent implements OnInit {
 
     forkJoin({ list: this.listService.getList(id), items: this.listService.getItems(id) }).subscribe({
       next: ({ list, items }) => {
+        if (isOthersList(list)) {
+          return void this.router.navigate(['../shared', id], { relativeTo: this.route, replaceUrl: true });
+        }
         this.list.set(list);
         this.items.set(sortItems(items));
         this.isLoading.set(false);
@@ -181,7 +187,7 @@ export class ListDetailPageComponent implements OnInit {
 
     this.listService.addItem(this.listId(), { text }).subscribe({
       next: (item) => {
-        this.upsertItem(item);
+        this.items.update((items) => upsertSorted(items, item));
         if (item.reused) {
           this.statusMessage.set(movedBackMessage(item));
         }
@@ -251,13 +257,13 @@ export class ListDetailPageComponent implements OnInit {
 
   onItemSaved(item: PlannerListItem): void {
     this.dialog.set(null);
-    this.upsertItem(item);
+    this.items.update((items) => upsertSorted(items, item));
     this.refreshList();
   }
 
   onScheduled(item: PlannerListItem): void {
     this.dialog.set(null);
-    this.upsertItem(item);
+    this.items.update((items) => upsertSorted(items, item));
   }
 
   confirmDeleteItem(item: PlannerListItem): void {
@@ -345,7 +351,7 @@ export class ListDetailPageComponent implements OnInit {
     request.subscribe({
       next: (updated) => {
         this.setPending(item.id, undefined);
-        this.upsertItem(updated);
+        this.items.update((items) => upsertSorted(items, updated));
         if (!checked && this.isGrocery()) {
           this.statusMessage.set(movedBackMessage(updated));
         }
@@ -381,17 +387,8 @@ export class ListDetailPageComponent implements OnInit {
     });
   }
 
-  private upsertItem(item: PlannerListItem): void {
-    this.items.update((items) => upsertSorted(items, item));
-  }
-
   private setPending(id: number, checked: boolean | undefined): void {
     this.pendingChecked.update((current) => withPending(current, id, checked));
-  }
-
-  private dialogItem(type: DetailDialog['type']): PlannerListItem | null {
-    const dialog = this.dialog();
-    return dialog && dialog.type === type && 'item' in dialog ? dialog.item : null;
   }
 
   private backToLists(): void {

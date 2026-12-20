@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import {
   BaseResponse,
   CreatePlannerListDto,
+  ListVisibility,
   PlannerList,
   PlannerListItem,
   PlannerListItemFields,
@@ -27,10 +28,24 @@ export class ListService {
       .pipe(map((response) => response.data));
   }
 
+  /** Gets a list: one the caller owns, or a friend's wishlist shared with friends. */
   getList(id: number): Observable<PlannerList> {
     return this.http
       .get<BaseResponse<PlannerList>>(`${this.baseUrl}/${id}`)
       .pipe(map((response) => response.data));
+  }
+
+  /** Lists the non-archived wishlists a friend shares with friends; empty when they are not a friend. */
+  getSharedLists(ownerId: string): Observable<PlannerList[]> {
+    const params = toHttpParams({ ownerId });
+    return this.http
+      .get<BaseResponse<PlannerList[]>>(`${this.baseUrl}/shared`, { params })
+      .pipe(map((response) => response.data));
+  }
+
+  /** Shares a wishlist with friends or makes it private again. */
+  setVisibility(id: number, visibility: ListVisibility): Observable<PlannerList> {
+    return this.updateList(id, { visibility });
   }
 
   createList(dto: CreatePlannerListDto): Observable<PlannerList> {

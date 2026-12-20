@@ -8,6 +8,12 @@ export const LISTS_ROUTES: Routes = [
     loadComponent: () => import('./lists-page/lists-page.component').then((m) => m.ListsPageComponent),
   },
   {
+    path: 'lists/shared/:id',
+    title: "Friend's wishlist",
+    loadComponent: () =>
+      import('./shared-wishlist-page/shared-wishlist-page.component').then((m) => m.SharedWishlistPageComponent),
+  },
+  {
     path: 'lists/:id',
     title: 'List',
     loadComponent: () =>

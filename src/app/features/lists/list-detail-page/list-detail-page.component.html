@@ -32,6 +32,13 @@
           }
         </div>
         <p class="text-sm text-(--cxs-color-on-surface-muted)">{{ list.openCount }} open of {{ list.totalCount }}</p>
+        @if (list.kind === 'wishlist') {
+          <app-share-control
+            [list]="list"
+            (failed)="actionError.set($event)"
+            (saved)="this.list.set($event.list); statusMessage.set($event.message)"
+          />
+        }
       </div>
       <cxs-action-menu
         align="end"

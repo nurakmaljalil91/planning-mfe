@@ -49,6 +49,18 @@ describe('ListsPageComponent', () => {
     expect(groceries.querySelector('a')?.getAttribute('href')).toBe('/1');
   });
 
+  it('marks only wishlists shared with friends as Shared', async () => {
+    await setup([
+      makeList({ id: 10, name: 'Shared wishes', kind: 'wishlist', visibility: 'friends' }),
+      makeList({ id: 11, name: 'Private wishes', kind: 'wishlist', visibility: 'private' }),
+    ]);
+
+    const shared = rowFor(10)?.querySelector('[data-testid="shared-badge"]');
+    expect(shared?.textContent?.trim()).toBe('Shared');
+    expect(rowFor(10)?.querySelector('a')?.textContent).toContain('with friends');
+    expect(rowFor(11)?.querySelector('[data-testid="shared-badge"]')).toBeNull();
+  });
+
   it('shows an empty state with a create action', async () => {
     await setup([]);
 

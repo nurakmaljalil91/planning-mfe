@@ -32,6 +32,27 @@ describe('ListItemRowComponent', () => {
       ...overrides,
     });
 
+  it('shows an item read-only without checkbox, editor or actions, keeping its details', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ListItemRowComponent],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ListItemRowComponent);
+    fixture.componentRef.setInput('kind', 'wishlist');
+    fixture.componentRef.setInput('item', pictured({ price: 99, currency: 'MYR', url: 'https://shop.test/desk' }));
+    fixture.componentRef.setInput('readonly', true);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('cxs-checkbox')).toBeNull();
+    expect(root.querySelector('cxs-action-menu')).toBeNull();
+    expect(root.querySelector('button')).toBeNull();
+    expect(root.querySelector('[data-testid="item-text"]')?.textContent?.trim()).toBe('Standing Desk');
+    expect(root.querySelector('[data-testid="price"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="item-link"]')).not.toBeNull();
+    expect(thumbnail()).not.toBeNull();
+  });
+
   it('shows a wishlist item’s picture with its text as alternative text', async () => {
     await render('wishlist', pictured());
 
