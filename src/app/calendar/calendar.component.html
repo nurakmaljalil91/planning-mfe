@@ -299,105 +299,170 @@
   @if (editDraft) {
     <cxs-dialog
       size="md"
-      [title]="editDraft.title || 'Edit item'"
+      [title]="editDraft.title || (canEditSelectedItem() ? 'Edit item' : 'Item details')"
       [(open)]="isItemDetailOpen"
     >
-      <div class="flex flex-col gap-4">
-        <!-- Title -->
-        <label class="flex flex-col gap-1.5 text-[0.85rem] text-(--cxs-color-on-surface-muted)">
-          Title
-          <input
-            class="rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
-            type="text"
-            [(ngModel)]="editDraft.title"
-          />
-        </label>
-
-        <!-- Start / End date-time (only for events) -->
-        @if (editDraft.type === 'event') {
-          <label class="flex items-center gap-2.5 text-[0.85rem] text-(--cxs-color-on-surface)">
-            <input
-              class="h-4 w-4 accent-(--cxs-color-primary)"
-              type="checkbox"
-              [(ngModel)]="editDraft.isAllDay"
-            />
-            All day
-          </label>
-          <div class="grid gap-3 grid-cols-2">
-            <div class="flex flex-col gap-1.5">
-              <span class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">
-                {{ editDraft.isAllDay ? 'Start date' : 'Start' }}
-              </span>
-              <div class="flex gap-2">
-                <input class="min-w-0 flex-1 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="date" [(ngModel)]="editDraft.startDate" />
-                @if (!editDraft.isAllDay) {
-                  <input class="w-[6.5rem] shrink-0 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="time" [(ngModel)]="editDraft.startTime" />
-                }
-              </div>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <span class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">
-                {{ editDraft.isAllDay ? 'End date' : 'End' }}
-              </span>
-              <div class="flex gap-2">
-                <input class="min-w-0 flex-1 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="date" [(ngModel)]="editDraft.endDate" />
-                @if (!editDraft.isAllDay) {
-                  <input class="w-[6.5rem] shrink-0 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="time" [(ngModel)]="editDraft.endTime" />
-                }
-              </div>
-            </div>
-          </div>
-        }
-
-        <!-- Due date-time (tasks) / reminder date-time (reminders) -->
-        @if (editDraft.kind === 'task' || editDraft.kind === 'reminder') {
-          <div class="flex flex-col gap-1.5">
-            <span class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">
-              {{ editDraft.kind === 'task' ? 'Due' : 'Remind at' }}
+      @if (!canEditSelectedItem()) {
+        <!-- View-only: the item's calendar belongs to someone else -->
+        @if (selectedItem(); as item) {
+          <div class="flex flex-col gap-4" data-testid="view-only-item">
+            <span class="self-start rounded-full border border-(--cxs-color-border) px-2.5 py-0.5 text-[0.75rem] font-medium text-(--cxs-color-on-surface-muted)">
+              View only
             </span>
-            <div class="flex gap-2">
-              <input
-                class="min-w-0 flex-1 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
-                type="date"
-                [attr.aria-label]="editDraft.kind === 'task' ? 'Due date' : 'Reminder date'"
-                [(ngModel)]="editDraft.startDate"
-              />
-              <input
-                class="w-[6.5rem] shrink-0 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
-                type="time"
-                [attr.aria-label]="editDraft.kind === 'task' ? 'Due time' : 'Reminder time'"
-                [(ngModel)]="editDraft.startTime"
-              />
+            <dl class="flex flex-col gap-3">
+              <div>
+                <dt class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">
+                  {{ item.type === 'event' ? 'When' : item.type === 'task' ? 'Due' : 'Remind at' }}
+                </dt>
+                <dd class="text-[0.9rem] text-(--cxs-color-on-surface)" data-testid="view-only-when">
+                  {{ item.start | date: 'EEE, MMM d, y' }}
+                  @if (!item.isAllDay) {
+                    {{ item.start | date: 'h:mm a' }}
+                  }
+                  @if (item.end && !(item.isAllDay && isSingleDay(item))) {
+                    –
+                    @if (!isSingleDay(item)) {
+                      {{ item.end | date: 'EEE, MMM d, y' }}
+                    }
+                    @if (!item.isAllDay) {
+                      {{ item.end | date: 'h:mm a' }}
+                    }
+                  }
+                  @if (item.isAllDay) {
+                    (all day)
+                  }
+                </dd>
+              </div>
+              @if (item.type === 'task') {
+                <div>
+                  <dt class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">Status</dt>
+                  <dd class="text-[0.9rem] text-(--cxs-color-on-surface)" data-testid="view-only-status">
+                    {{ item.completed ? 'Completed' : 'Not completed' }}
+                  </dd>
+                </div>
+              }
+              @if (item.location) {
+                <div>
+                  <dt class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">Location</dt>
+                  <dd class="break-words text-[0.9rem] text-(--cxs-color-on-surface)" data-testid="view-only-location">{{ item.location }}</dd>
+                </div>
+              }
+              @if (item.notes) {
+                <div>
+                  <dt class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">Notes</dt>
+                  <dd class="whitespace-pre-wrap break-words text-[0.9rem] text-(--cxs-color-on-surface)" data-testid="view-only-notes">{{ item.notes }}</dd>
+                </div>
+              }
+              @if (selectedItemCalendarName(); as calendarName) {
+                <div>
+                  <dt class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">Calendar</dt>
+                  <dd class="break-words text-[0.9rem] text-(--cxs-color-on-surface)" data-testid="view-only-calendar">{{ calendarName }}</dd>
+                </div>
+              }
+            </dl>
+            <div class="flex justify-end">
+              <cxs-button variant="ghost" (click)="isItemDetailOpen = false">Close</cxs-button>
             </div>
           </div>
         }
+      } @else {
+        <div class="flex flex-col gap-4">
+          <!-- Title -->
+          <label class="flex flex-col gap-1.5 text-[0.85rem] text-(--cxs-color-on-surface-muted)">
+            Title
+            <input
+              class="rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
+              type="text"
+              [(ngModel)]="editDraft.title"
+            />
+          </label>
 
-        <!-- Completion (tasks): persists immediately, independent of Save -->
-        @if (editDraft.kind === 'task') {
-          <cxs-checkbox
-            label="Completed"
-            [checked]="editDraft.isCompleted"
-            [disabled]="isCompletionSaving()"
-            (valueChange)="toggleTaskCompleted($event)"
-          />
-        }
+          <!-- Start / End date-time (only for events) -->
+          @if (editDraft.type === 'event') {
+            <label class="flex items-center gap-2.5 text-[0.85rem] text-(--cxs-color-on-surface)">
+              <input
+                class="h-4 w-4 accent-(--cxs-color-primary)"
+                type="checkbox"
+                [(ngModel)]="editDraft.isAllDay"
+              />
+              All day
+            </label>
+            <div class="grid gap-3 grid-cols-2">
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">
+                  {{ editDraft.isAllDay ? 'Start date' : 'Start' }}
+                </span>
+                <div class="flex gap-2">
+                  <input class="min-w-0 flex-1 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="date" [(ngModel)]="editDraft.startDate" />
+                  @if (!editDraft.isAllDay) {
+                    <input class="w-[6.5rem] shrink-0 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="time" [(ngModel)]="editDraft.startTime" />
+                  }
+                </div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">
+                  {{ editDraft.isAllDay ? 'End date' : 'End' }}
+                </span>
+                <div class="flex gap-2">
+                  <input class="min-w-0 flex-1 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="date" [(ngModel)]="editDraft.endDate" />
+                  @if (!editDraft.isAllDay) {
+                    <input class="w-[6.5rem] shrink-0 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)" type="time" [(ngModel)]="editDraft.endTime" />
+                  }
+                </div>
+              </div>
+            </div>
+          }
 
-        <!-- Error -->
-        @if (error()) {
-          <p class="text-[0.85rem] text-red-500" role="alert">{{ error() }}</p>
-        }
+          <!-- Due date-time (tasks) / reminder date-time (reminders) -->
+          @if (editDraft.kind === 'task' || editDraft.kind === 'reminder') {
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[0.85rem] text-(--cxs-color-on-surface-muted)">
+                {{ editDraft.kind === 'task' ? 'Due' : 'Remind at' }}
+              </span>
+              <div class="flex gap-2">
+                <input
+                  class="min-w-0 flex-1 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
+                  type="date"
+                  [attr.aria-label]="editDraft.kind === 'task' ? 'Due date' : 'Reminder date'"
+                  [(ngModel)]="editDraft.startDate"
+                />
+                <input
+                  class="w-[6.5rem] shrink-0 rounded-(--cxs-radius-md) border border-(--cxs-color-border) bg-(--cxs-color-surface) px-2.5 py-2 text-[0.85rem] text-(--cxs-color-on-surface) transition focus:border-(--cxs-color-focus) focus:outline-none focus:ring-2 focus:ring-(--cxs-color-focus)"
+                  type="time"
+                  [attr.aria-label]="editDraft.kind === 'task' ? 'Due time' : 'Reminder time'"
+                  [(ngModel)]="editDraft.startTime"
+                />
+              </div>
+            </div>
+          }
 
-        <!-- Actions -->
-        <div class="flex justify-between gap-2">
-          <cxs-button color="danger" variant="ghost" [disabled]="isLoading()" (click)="deleteItem()">Delete</cxs-button>
-          <div class="flex gap-2">
-            <cxs-button variant="ghost" (click)="isItemDetailOpen = false">Cancel</cxs-button>
-            <cxs-button variant="primary" [disabled]="isLoading()" (click)="saveEdit()">
-              {{ isLoading() ? 'Saving…' : 'Save' }}
-            </cxs-button>
+          <!-- Completion (tasks): persists immediately, independent of Save -->
+          @if (editDraft.kind === 'task') {
+            <cxs-checkbox
+              label="Completed"
+              [checked]="editDraft.isCompleted"
+              [disabled]="isCompletionSaving()"
+              (valueChange)="toggleTaskCompleted($event)"
+            />
+          }
+
+          <!-- Error -->
+          @if (error()) {
+            <p class="text-[0.85rem] text-red-500" role="alert">{{ error() }}</p>
+          }
+
+          <!-- Actions -->
+          <div class="flex justify-between gap-2">
+            <cxs-button color="danger" variant="ghost" [disabled]="isLoading()" (click)="deleteItem()">Delete</cxs-button>
+            <div class="flex gap-2">
+              <cxs-button variant="ghost" (click)="isItemDetailOpen = false">Cancel</cxs-button>
+              <cxs-button variant="primary" [disabled]="isLoading()" (click)="saveEdit()">
+                {{ isLoading() ? 'Saving…' : 'Save' }}
+              </cxs-button>
+            </div>
           </div>
         </div>
-      </div>
+      }
     </cxs-dialog>
   }
 

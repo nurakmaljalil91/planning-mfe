@@ -309,7 +309,8 @@ describe('CalendarComponent item dialog editing', () => {
         id: 'unknown-1',
         title: 'Mystery',
         type: 'event',
-        start: new Date(2026, 6, 15)
+        start: new Date(2026, 6, 15),
+        calendarId: 1
       });
 
       component.deleteItem();

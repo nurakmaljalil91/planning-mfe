@@ -63,6 +63,9 @@ type VisibleRange = {
   end: Date;
 }
 
+/** Items in own calendars beyond this page would open as view-only. */
+const OWN_CALENDARS_PAGE_SIZE = 100;
+
 @Component({
   selector: 'app-calendar',
   imports: [CommonModule, FormsModule, CxsButtonComponent, CxsCheckboxComponent, CxsDialogComponent, CalendarSidebarComponent, EventComposerComponent],
@@ -90,6 +93,24 @@ export class CalendarComponent implements OnInit {
   readonly availableEvents = signal<EventDto[]>([]);
 
   readonly selectedItem = signal<CalendarItem | null>(null);
+
+  /**
+   * Whether the opened item can be changed: only when its calendar is known to be the user's own.
+   * Subscribing to a calendar has no effect on this; PlannerService applies the same rule to writes.
+   */
+  readonly canEditSelectedItem = computed(() => {
+    const calendarId = this.selectedItem()?.calendarId;
+    return calendarId !== undefined && this.ownCalendars().some((calendar) => calendar.id === calendarId);
+  });
+
+  /** Name of the opened item's calendar when it is one the user can see but does not own. */
+  readonly selectedItemCalendarName = computed(() => {
+    const calendarId = this.selectedItem()?.calendarId;
+    const calendar =
+      this.subscriptions().find((sub) => sub.calendarId === calendarId)?.calendar ??
+      this.publicCalendars().find((cal) => cal.id === calendarId);
+    return calendar?.title ?? null;
+  });
 
   private readonly COLOR_PALETTE = ['#3b82f6', '#22c55e', '#a855f7', '#f97316', '#ec4899', '#14b8a6'];
 
@@ -258,7 +279,7 @@ export class CalendarComponent implements OnInit {
 
   saveEdit(): void {
     const draft = this.editDraft;
-    if (!draft) {
+    if (!draft || !this.canEditSelectedItem()) {
       return;
     }
     if (draft.recordId === null) {
@@ -286,7 +307,7 @@ export class CalendarComponent implements OnInit {
    */
   toggleTaskCompleted(isCompleted: boolean): void {
     const draft = this.editDraft;
-    if (!draft || draft.kind !== 'task' || draft.recordId === null) {
+    if (!draft || !this.canEditSelectedItem() || draft.kind !== 'task' || draft.recordId === null) {
       return;
     }
 
@@ -313,7 +334,7 @@ export class CalendarComponent implements OnInit {
 
   deleteItem(): void {
     const draft = this.editDraft;
-    if (!draft) {
+    if (!draft || !this.canEditSelectedItem()) {
       return;
     }
     if (draft.recordId === null) {
@@ -444,6 +465,11 @@ export class CalendarComponent implements OnInit {
       return null;
     }
     return this.combineDateAndTime(this.parseDateString(draft.startDate), draft.startTime || '00:00');
+  }
+
+  /** Whether an item starts and ends on the same day, so its end date need not be repeated. */
+  isSingleDay(item: CalendarItem): boolean {
+    return !item.end || this.isSameDay(item.start, item.end);
   }
 
   private replaceItem(itemId: string, replacement: CalendarItem): void {
@@ -605,7 +631,7 @@ export class CalendarComponent implements OnInit {
     this.error.set(null);
 
     forkJoin({
-      calendars: this.calendarService.getCalendars({ page: 1, total: 50 }),
+      calendars: this.calendarService.getCalendars({ page: 1, total: OWN_CALENDARS_PAGE_SIZE }),
       subscriptions: this.calendarService.getUserSubscriptions(),
       publicCals: this.calendarService.getPublicCalendars({ page: 1, total: 50 })
     }).subscribe({
